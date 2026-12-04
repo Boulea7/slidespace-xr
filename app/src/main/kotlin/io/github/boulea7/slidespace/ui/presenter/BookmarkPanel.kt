@@ -61,7 +61,9 @@ fun BookmarkPanel(
             .heightIn(max = BOOKMARK_PANEL_MAX_HEIGHT_DP.dp)
             .slideGlassSurface(
                 shape = RoundedCornerShape(SlideTokens.RadiusPanel),
-                fill = SlideTokens.GlassStrong,
+                // Solid white fill (alpha 1): the panel floats over the notes/timer
+                // column, and a 96% glass lets that text ghost through the rows.
+                fill = SlideTokens.GlassStrong.copy(alpha = 1f),
                 elevation = SlideTokens.ShadowFloatElevation,
             )
             .padding(SlideTokens.Space16),
