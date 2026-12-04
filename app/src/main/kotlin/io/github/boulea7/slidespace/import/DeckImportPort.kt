@@ -26,7 +26,7 @@ import java.io.IOException
 class DeckImportPort(
     private val appContext: Context,
     private val importer: DeckImporter,
-    private val sampleInstaller: (() -> PortImportOutcome)? = null,
+    private val sampleInstaller: ((onProgress: (done: Int, total: Int) -> Unit) -> PortImportOutcome)? = null,
 ) : ImportPort {
 
     override fun importPdf(
@@ -34,7 +34,7 @@ class DeckImportPort(
         onProgress: (done: Int, total: Int) -> Unit,
     ): PortImportOutcome {
         if (source is AppUriSource.AssetSample) {
-            return sampleInstaller?.invoke()
+            return sampleInstaller?.invoke(onProgress)
                 ?: PortImportOutcome(
                     deck = null,
                     report = PortImportReport(failed = listOf(BadFile.Companion.REASON_PDF_OPEN_FAILED)),
