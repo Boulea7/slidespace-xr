@@ -18,7 +18,7 @@ app:
   # 1-1000 code points; first line is the Space Program contest prefix.
   description: |
     【PICO Space Program 参赛作品】
-    空间课件 SlideSpace 是面向 PICO Space Pro 的纯白液态玻璃双窗课件播放器：MIT 开源、完全离线、Manifest 零权限且无 INTERNET，数据只写应用私有目录并以课件 SHA-256 为键做原子 JSON 存储。
+    空间课件 SlideSpace 是面向 PICO Space Pro 的纯白液态玻璃双窗课件播放器：MIT 开源、完全离线、Manifest 零权限且无 INTERNET，数据只写应用私有目录并以课件 SHA-256 为键做原子 JSON 存储。内置代码生成的原创 11 页中英双语样片《10 分钟学会空间课件》。
     三个表面：W1 观众窗（MainPlanarWindow，1280x720dp，16:9 纯白画布）、W2 演讲者窗（presenter，1000x760dp，当前页/下一页/备注/计时/缩略图同次更新）、380dp 设置子窗；注视捏合、手柄射线、物理键盘四通道等价翻页，PointerMath 射线映射驱动激光与聚光灯。
     P0 十二项已按 WP1-WP9 交付：PDF 打开、SAF/分享导入与 SHA-256 哈希去重库、W1 翻页、W2 演讲者窗、备注防抖持久化、dwell 计时与超时提醒、激光/聚光灯画布与控制器触觉、缩略图跳转、续播、设置、中英双语键表、代码生成原创样片；WP10 追加 2700 tick（45 模拟分钟）种子化 SoakSimulationTest 与 R1-R6 真机 soak 清单。
     PPTX 导入、3D 爆炸、云同步、在线分享、持久批注不在范围；图片多选/文件夹、白纱、书签、最近库、引导、字幕网络转写为 P1；真机安装/性能采样/提交由机主执行并按 docs/SOAK_CHECKLIST.md 归档。
@@ -44,7 +44,7 @@ version:
     - 工具链：Gradle 8.13/AGP 8.13.2/Kotlin 2.1.20/JDK21；compile/target 35、minSdk 32、arm64-v8a、16KB 对齐；testDebugUnitTest、assembleDebug/Release、assembleDebugAndroidTest 离线全绿。
     - 隐私：Manifest 零 uses-permission、无 INTERNET；仅可选 vr.headtracking；allowBackup=false；VIEW/SEND 仅 application/pdf。
     - 内核：单一 StateFlow+SlideIntent+纯 reduce；原子 JSON 存储（tmp+fsync+.bak+.corrupt）、SHA-256 课件去重、48MB 页/16MB 缩略图有界 LRU、防抖与 FakeClock。
-    - 界面空间：纯白液态玻璃令牌、W1/W2 双窗加 380dp 设置、原创 VectorDrawable；WP9 新增 LaserCanvas（三色/光晕/3 秒淡出）、SpotlightCanvas（浅白玻璃 EvenOdd、半径 14%-25%、无纯黑）、射线映射与四档触觉 cue；spatial-lint strict 0 error。
+    - 界面空间：纯白液态玻璃令牌、W1/W2 双窗加 380dp 设置、原创 VectorDrawable；WP9 新增 LaserCanvas（三色/光晕/3 秒淡出）、SpotlightCanvas（浅白玻璃 EvenOdd、半径 8%-25% 默认 14%、无纯黑）、射线映射与四档触觉 cue；spatial-lint strict 0 error。
     - 测试物料：47 张 real-*.png Roborazzi 帧含激光/聚光像素门；R1001 六层加 SDF 加 192 图标过 make_icon --check FAIL=0；detail-1..5 与海报由 make_store_assets 生成；check_assets 台账 22/22；vibelab_check 与三道 shell 门禁通过。
     - WP10 追加 2700 tick 双种子 SoakSimulationTest 与 R1-R6 真机清单；PPTX、图片/TREE、白纱、书签、最近库、引导、字幕为 P1。
 

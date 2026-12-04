@@ -517,7 +517,7 @@ def render_detail_1(home: Image.Image) -> Image.Image:
         ("deck", BRAND, "PDF / SAF 与分享导入",
          "打开本地 PDF 或从文件分享进入；字节以 SHA-256 命名复制进私有库，同一文件导入三次只存一份、索引去重。"),
         ("home", BRAND_INK, "首页课件库与原创样片",
-         "内置代码生成的原创 5 页样片；卡片显示页数、来源与续播位置，最近阅读一键回到上次页。"),
+         "内置代码生成的原创 11 页中英双语样片；卡片显示页数、来源与续播位置，最近阅读一键回到上次页。"),
         ("shield", GREEN, "零权限 · 全离线",
          "Manifest 不声明任何 uses-permission、无 INTERNET；课件、笔记与设置只写应用私有目录。"),
     ], "真实 Compose JVM 渲染 · 非设备截图")
@@ -562,7 +562,7 @@ def render_detail_4(audience_spot: Image.Image) -> Image.Image:
         ("laser", BRAND_INK, "三色激光点",
          "品牌青 #12B5AC、暖红 #D24B5E、琥珀 #B97E1F；12dp 柔光晕加 2dp 实芯，瞄准 40%、按住全亮。"),
         ("spot", BRAND, "聚光半径全程可调",
-         "半径为画布宽 14%–25%；EvenOdd 挖空的浅白玻璃压暗圈外，圈内全亮加 1dp 光环，绝不用黑纱。"),
+         "半径为画布宽 8%–25%（默认 14%）；EvenOdd 挖空的浅白玻璃压暗圈外，圈内全亮加 1dp 光环，绝不用黑纱。"),
         ("fade", GREEN, "松手 3 秒淡出与减动效",
          "释放后光点保留并在 3 秒内线性淡出；系统减动效时静止；15 帧角点与三色像素断言锁定颜色。"),
     ], "Roborazzi 像素门 · 全帧无纯黑通道", pill_bg=BRAND_INK)
@@ -581,7 +581,7 @@ def render_detail_5(settings_zh: Image.Image, settings_en: Image.Image) -> Image
         (BRAND, "中英双语即时切换",
          "zh 默认与 en 全套键表；设置切换后两个窗口、法律页与测试文案都按同一键表重组。"),
         (BRAND_INK, "显示与触觉偏好",
-         "三档字号经 LocalDensity、高对比玻璃、减少动效、触觉开关；激光三色与聚光半径 14%–25%。"),
+         "三档字号经 LocalDensity、高对比玻璃、减少动效、触觉开关；激光三色与聚光半径 8%–25%（默认 14%）。"),
         (GREEN, "零权限 · 无 INTERNET",
          "AndroidManifest 零 uses-permission；仅可选 vr.headtracking 元数据；allowBackup=false。"),
         (AMBER_INK, "隐私与法律随包",
@@ -661,8 +661,10 @@ def render_wide_poster(laser: Image.Image, spotlight: Image.Image,
     box_b = contain_box(area_b, presenter.size)
     paste_screen(c, presenter, box_b, radius=40)
     # Nearly squared chip with a tight inset fully covers the presenter frame's
-    # own teal header logo at the top-left corner (no cyan sliver).
-    frame_tag(c, box_b[0] + 10, box_b[1] + 14, "W2 演讲者窗", bg=INK, size=24, radius=10)
+    # own teal header logo at the top-left corner (no cyan sliver). The chip
+    # uses the deep brand ink (never the near-black Ink1 text colour) so the
+    # store art obeys the no-near-black-fill rule.
+    frame_tag(c, box_b[0] + 10, box_b[1] + 14, "W2 演讲者窗", bg=BRAND, size=24, radius=10)
 
     detail_footer(c)
     return c
