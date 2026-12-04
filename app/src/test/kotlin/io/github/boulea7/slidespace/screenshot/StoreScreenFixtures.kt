@@ -1,6 +1,7 @@
 package io.github.boulea7.slidespace.screenshot
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import io.github.boulea7.slidespace.app.ImportProgress
@@ -13,6 +14,8 @@ import io.github.boulea7.slidespace.domain.SlideDeck
 import io.github.boulea7.slidespace.domain.TimerSnapshot
 import io.github.boulea7.slidespace.domain.UriKind
 import io.github.boulea7.slidespace.i18n.AppLanguage
+import io.github.boulea7.slidespace.sample.SampleDeckContent
+import io.github.boulea7.slidespace.sample.SampleSlideArtRenderer
 import io.github.boulea7.slidespace.ui.audience.PageImageProvider
 import io.github.boulea7.slidespace.ui.components.KEY_PAGE_RENDER_FAILED
 
@@ -20,9 +23,13 @@ import io.github.boulea7.slidespace.ui.components.KEY_PAGE_RENDER_FAILED
  * Deterministic fixture states + a synthetic [PageImageProvider] for the WP7
  * Roborazzi leaf frames. PdfRenderer/PdfDocument cannot run on the plain JVM
  * (hard rule 4), so the deck frames feed [PageLoad.Ready] tokens backed by
- * pixel-pattern bitmaps generated with [Bitmap.setPixels] (no Canvas
- * rasterization dependency); the real [PageImage] / [SlideCanvas] tree is what
- * gets rendered.
+ * bitmaps rendered with the SAME [SampleSlideArtRenderer] that paints the
+ * shipped sample PDF: the fixed 960x540 coordinate space is scaled onto the
+ * token ARGB bitmap through a [Canvas] scale. Every judge-facing store frame
+ * therefore shows the locked 11-page bilingual original sample art (real
+ * titles, bullets and diagrams), never a synthetic gray setPixels bar; the
+ * real SlideCanvas / Compose tree is what the screenshot tests compose and
+ * Roborazzi rasterizes.
  */
 object StoreScreenFixtures {
 
@@ -30,11 +37,12 @@ object StoreScreenFixtures {
     const val AUDIENCE_WIDTH_PX: Int = 1280 * 2
     const val AUDIENCE_HEIGHT_PX: Int = 720 * 2
 
-    const val DECK_PAGE_COUNT: Int = 12
+    /** Locked sample deck page count (11, aligned with [SampleDeckContent]). */
+    const val DECK_PAGE_COUNT: Int = SampleDeckContent.PAGE_COUNT
     const val CURRENT_INDEX: Int = 3
     const val RESUME_PAGE: Int = 5
     const val IMPORT_DONE: Int = 3
-    const val IMPORT_TOTAL: Int = 12
+    const val IMPORT_TOTAL: Int = SampleDeckContent.PAGE_COUNT
 
     private val fixtureDeck: SlideDeck = SlideDeck(
         id = "fixture-sha256-0123456789abcdef",
@@ -57,13 +65,13 @@ object StoreScreenFixtures {
         settings = SlideSettings(language = AppLanguage.EN, guideBarDismissed = false),
     )
 
-    /** HOME importing: ImportBar at 3/12. */
+    /** HOME importing: ImportBar at 3/11. */
     fun homeImportZh(): SlideState = homeZh().copy(
         phase = io.github.boulea7.slidespace.app.Phase.IMPORTING,
         importProgress = ImportProgress(done = IMPORT_DONE, total = IMPORT_TOTAL),
     )
 
-    /** DECK zh: 12 pages, current index 3 (page 4) Ready, overtime timer. */
+    /** DECK zh: 11 pages, current index 3 (page 4, WINDOW_TOPOLOGY) Ready, overtime timer. */
     fun deckZh(): SlideState = SlideState(
         phase = io.github.boulea7.slidespace.app.Phase.DECK,
         language = AppLanguage.ZH,
@@ -129,48 +137,27 @@ object StoreScreenFixtures {
         }
     }
 
-    /** Build a deterministic slide-like ARGB bitmap with bands/lines via setPixels. */
+    /**
+     * Render the locked bilingual sample page [FixturePageToken.index] with the
+     * shared [SampleSlideArtRenderer] into a deterministic ARGB bitmap. The
+     * renderer paints in its fixed 960x540 coordinate space; the bitmap
+     * [Canvas] scales that space to the token pixel size (the exact token
+     * aspect is used, including the 720x406 thumbnail tiles). This is the same
+     * painter that produces the shipped sample PDF, so store frames show the
+     * real SampleDeckContent titles, bullets and diagrams.
+     */
     private fun renderSlideBitmap(token: FixturePageToken): Bitmap {
-        val w = token.widthPx
-        val h = token.heightPx
-        val pixels = IntArray(w * h)
-        val white = 0xFFFFFFFF.toInt()
-        val brandInk = 0xFF0B534D.toInt()
-        val cyan = 0xFF12B5AC.toInt()
-        val lineGray = 0xFFB7C2BF.toInt()
-        val subGray = 0xFF9AA8A5.toInt()
-
-        fun setRect(x0: Int, y0: Int, x1: Int, y1: Int, color: Int) {
-            val xa = x0.coerceIn(0, w)
-            val xb = x1.coerceIn(0, w)
-            val ya = y0.coerceIn(0, h)
-            val yb = y1.coerceIn(0, h)
-            for (y in ya until yb) {
-                val row = y * w
-                for (x in xa until xb) pixels[row + x] = color
-            }
-        }
-
-        // White paper base.
-        for (i in pixels.indices) pixels[i] = white
-        // Title band (deep brand ink).
-        setRect((w * 0.08f).toInt(), (h * 0.10f).toInt(), (w * 0.58f).toInt(), (h * 0.17f).toInt(), brandInk)
-        // Subtitle line.
-        setRect((w * 0.08f).toInt(), (h * 0.21f).toInt(), (w * 0.72f).toInt(), (h * 0.235f).toInt(), subGray)
-        // Body lines with staggered lengths.
-        for (i in 0..6) {
-            val y = (h * (0.32f + i * 0.072f)).toInt()
-            val endFraction = 0.86f - (i % 3) * 0.13f
-            setRect((w * 0.08f).toInt(), y, (w * endFraction).toInt(), y + (h * 0.018f).toInt(), lineGray)
-        }
-        // Accent block (laser cyan) bottom-left.
-        setRect((w * 0.08f).toInt(), (h * 0.80f).toInt(), (w * 0.30f).toInt(), (h * 0.90f).toInt(), cyan)
-        // Page-number chip bottom-right (brand ink).
-        setRect((w * 0.88f).toInt(), (h * 0.90f).toInt(), (w * 0.93f).toInt(), (h * 0.945f).toInt(), brandInk)
-
-        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
-            setPixels(pixels, 0, w, 0, 0, w, h)
-        }
+        val bitmap = Bitmap.createBitmap(token.widthPx, token.heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(
+            token.widthPx / SampleDeckContent.PAGE_WIDTH_PT.toFloat(),
+            token.heightPx / SampleDeckContent.PAGE_HEIGHT_PT.toFloat(),
+        )
+        SampleSlideArtRenderer.drawPage(
+            canvas,
+            SampleDeckContent.pages[token.index],
+        )
+        return bitmap
     }
 
     private const val PAGE_WIDTH_PX: Int = 1280

@@ -25,13 +25,13 @@ import java.io.File
  * Frames:
  *  - real-audience-home-zh / -en: HOME top bar (brand + language target name +
  *    gear + presenter), primary PDF CTA, original-sample hero card, guide bar;
- *  - real-audience-deck-zh: 12-page deck at page 4 Ready with the synthetic
- *    slide bitmap, 16:9 white canvas, side hot zones and the bottom capsule
- *    (overtime timer in the overtime colour);
+ *  - real-audience-deck-zh: 11-page locked sample deck at page 4 Ready with
+ *    the real SampleSlideArtRenderer page bitmap, 16:9 white canvas, side hot
+ *    zones and the bottom capsule (overtime timer in the overtime colour);
  *  - real-audience-resume-zh: non-blocking ResumeCard at remembered page 6;
  *  - real-audience-error-zh: current-page failed placeholder + page_render_failed
  *    banner;
- *  - real-audience-import-zh: ImportBar 3/12;
+ *  - real-audience-import-zh: ImportBar 3/11;
  *  - real-audience-storage-error-zh: full-screen storage error card + retry.
  *
  * Every PNG is opened and visually inspected by the implementing agent (no

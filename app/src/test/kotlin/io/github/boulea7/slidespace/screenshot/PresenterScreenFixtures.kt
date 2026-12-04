@@ -11,14 +11,18 @@ import io.github.boulea7.slidespace.domain.TimerSnapshot
 import io.github.boulea7.slidespace.domain.UriKind
 import io.github.boulea7.slidespace.i18n.AppLanguage
 import io.github.boulea7.slidespace.sample.SampleDeckContent
+import io.github.boulea7.slidespace.sample.SampleSlideArtRenderer
 
 /**
  * Deterministic WP8 presenter / settings / leaf fixtures. The presenter frame
- * is a 12-page deck at 0-based index 4 (page 5) with every thumbnail token
- * Ready so the [io.github.boulea7.slidespace.ui.presenter.ThumbnailStrip] and
+ * is the locked [SampleDeckContent] 11-page deck at 0-based index 5 (page 6,
+ * the NOTES_TIMER slide whose notes-card + timer-ring diagram matches the
+ * W2 notes editor and timer card) with every thumbnail token Ready so the
+ * [io.github.boulea7.slidespace.ui.presenter.ThumbnailStrip] and
  * [io.github.boulea7.slidespace.ui.presenter.NextPageThumb] render real
- * synthetic bitmaps; the current page carries a full 1280x720 token while the
- * other tiles carry 720x406 (2x of the 360x203dp next-thumb slot).
+ * [SampleSlideArtRenderer] pages; the current page carries a full 1280x720
+ * token while the other tiles carry 720x406 (2x of the 360x203dp next-thumb
+ * slot).
  */
 object PresenterScreenFixtures {
 
@@ -46,8 +50,11 @@ object PresenterScreenFixtures {
     const val STRIP_WIDTH_PX: Int = 1600 * 2
     const val STRIP_HEIGHT_PX: Int = 150 * 2
 
-    const val PAGE_COUNT: Int = 12
-    const val CURRENT_INDEX: Int = 4
+    /** Locked sample deck page count (11, aligned with [SampleDeckContent]). */
+    const val PAGE_COUNT: Int = SampleDeckContent.PAGE_COUNT
+    // 0-based index 5 = 1-based page 6 = SampleDiagram.NOTES_TIMER; its
+    // notes-card + timer-ring artwork matches the W2 notes editor and timer.
+    const val CURRENT_INDEX: Int = 5
 
     const val NOTES_ZH: String =
         "开场先用 30 秒说明今天的三个问题。\n" +
@@ -91,7 +98,7 @@ object PresenterScreenFixtures {
             }
         }
 
-    /** W2 zh frame: page 5, normal 00:42 timer, multi-line notes with stamp. */
+    /** W2 zh frame: page 6 (NOTES_TIMER), normal 00:42 timer, multi-line notes with stamp. */
     fun presenterZh(): SlideState = SlideState(
         phase = Phase.DECK,
         language = AppLanguage.ZH,

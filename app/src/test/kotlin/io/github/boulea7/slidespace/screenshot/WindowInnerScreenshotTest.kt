@@ -30,8 +30,9 @@ import io.github.boulea7.slidespace.ui.presenter.PresenterScreenContent
  * - en: SPOTLIGHT tool at the centre with rho = 0.18, showing the EvenOdd
  *   neutral-white glass dim over the synthetic page.
  *
- * The Presenter frames reuse the WP8 12-page zh/en fixtures (notes, timer,
- * thumbnail strip) with the no-op haptic port for deterministic frames.
+ * The Presenter frames reuse the WP8 11-page zh/en fixtures (the current page
+ * is the NOTES_TIMER sample art; notes, timer, thumbnail strip) with the
+ * no-op haptic port for deterministic frames.
  *
  * Outputs: `real-window-audience-zh.png` / `-en.png` (2560x1440) and
  * `real-window-presenter-zh.png` / `-en.png` (2000x1520), under

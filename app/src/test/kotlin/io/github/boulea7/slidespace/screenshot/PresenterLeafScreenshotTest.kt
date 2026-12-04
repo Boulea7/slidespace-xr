@@ -13,9 +13,9 @@ import io.github.boulea7.slidespace.ui.presenter.PresenterScreenContent
  * WP8 visual gate for the real W2 Presenter inner tree at the frozen
  * 1000x760dp xhdpi frame (2000x1520 px): title bar `Presenter · {name}` +
  * close, left current-page pane + 360dp next thumb + next button, right timer
- * card + four-line notes editor, bottom 12-tile thumbnail strip with the
- * current (page 5) 2dp BrandInk rim. Both locales are captured and every PNG is
- * visually inspected by the implementing agent.
+ * card + four-line notes editor, bottom 11-tile thumbnail strip with the
+ * current (page 6, NOTES_TIMER) 2dp BrandInk rim. Both locales are captured and
+ * every PNG is visually inspected by the implementing agent.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PresenterScreenFixtures.PRESENTER_QUALIFIERS, application = Application::class)

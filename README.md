@@ -189,6 +189,15 @@ python3 -I "$VIBELAB_STARTER/tools/make_icon.py" --root "$PWD" --check
 
 物料与 `ASSET_CREDITS.md` 一一对应；无第三方美术、图标包或打包字体。
 
+`store/screens/` 里所有出现课件页的帧（W1 观众窗、W2 演讲者窗、缩略图条、
+当前页 pane 等）都不是灰条占位：截图夹具
+`StoreScreenFixtures.FixturePageImageProvider` 把锁定的 11 页中英双语
+`SampleDeckContent` 交给与样片 PDF 完全相同的
+`app/src/main/kotlin/io/github/boulea7/slidespace/sample/SampleSlideArtRenderer.kt`
+（固定 960×540 坐标空间）按令牌尺寸缩放栅格化。因此商店截图、
+`detail-1..5.jpg`、`poster-2560x1440.jpg` 与随包样片 PDF 出自同一套原创
+设计，夹具页数与 `SampleDeckContent.PAGE_COUNT` 对齐为 11。
+
 ## 七、仓库布局与贡献
 
 ```

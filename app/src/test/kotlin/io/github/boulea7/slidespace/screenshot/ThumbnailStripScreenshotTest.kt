@@ -17,9 +17,9 @@ import io.github.boulea7.slidespace.tokens.SlideTokens
 import io.github.boulea7.slidespace.ui.presenter.ThumbnailStrip
 
 /**
- * WP8 thumbnail strip gate at a wide 1600x150dp frame (3200x300 px) so all 12
- * 120x68dp tiles fit without scrolling; tile 5 (0-based 4) carries the 2dp
- * BrandInk rim and bold page number.
+ * WP8 thumbnail strip gate at a wide 1600x150dp frame (3200x300 px) so all 11
+ * 120x68dp tiles fit without scrolling; tile 6 (0-based 5, the NOTES_TIMER
+ * page) carries the 2dp BrandInk rim and bold page number.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = PresenterScreenFixtures.STRIP_QUALIFIERS, application = Application::class)
