@@ -301,6 +301,9 @@ fun SettingsSubwindowPanel(
                     onTogglePresenter = onTogglePresenter,
                     onOpenSettings = { onDispatch(SlideIntent.SetSettingsOpen(true)) },
                     onBack = onBack,
+                    // The settings subwindow has no page context: page routes
+                    // must never flip the background deck from this window.
+                    deckActive = { false },
                 ),
         ) {
             val doc = legalDoc

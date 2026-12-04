@@ -543,6 +543,54 @@ class SlideControllerTest {
     }
 
     @Test
+    fun goHomeReturnsToHomePhaseButKeepsDeckSession() {
+        openSample(pageCount = 6)
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(2))
+        controller.dispatch(SlideIntent.Flip(delta = 1, source = InputSource.KEYBOARD))
+        assertEquals(1, controller.state.value.currentIndex)
+        assertEquals(setOf(2), controller.state.value.bookmarks)
+
+        val closeCountBeforeHome = renderer.closeCount
+        val openShaBeforeHome = renderer.lastOpenSha
+        val renderRequestsBeforeHome = renderer.requests.size
+
+        controller.dispatch(SlideIntent.GoHome)
+
+        val home = controller.state.value
+        assertEquals(Phase.HOME, home.phase)
+        // The deck session, page position and bookmarks are preserved.
+        assertNotNull(home.deck)
+        assertEquals(SHA, home.deck?.id)
+        assertEquals(1, home.currentIndex)
+        assertEquals(setOf(2), home.bookmarks)
+        // GoHome is a pure phase transition: the renderer is not closed and
+        // no extra render request is issued.
+        assertEquals(closeCountBeforeHome, renderer.closeCount)
+        assertEquals(openShaBeforeHome, renderer.lastOpenSha)
+        assertEquals(renderRequestsBeforeHome, renderer.requests.size)
+
+        // The preserved session remains drivable by the controller (the UI
+        // bridge's deckActive guard is what gates keys on the HOME surface).
+        controller.dispatch(SlideIntent.Flip(delta = 1, source = InputSource.KEYBOARD))
+        assertEquals(Phase.HOME, controller.state.value.phase)
+        assertEquals(2, controller.state.value.currentIndex)
+        assertEquals(1 + renderRequestsBeforeHome, renderer.requests.size)
+    }
+
+    @Test
+    fun goHomeFromHomeIsHarmless() {
+        // Fresh controller starts in HOME with no deck session.
+        assertEquals(Phase.HOME, controller.state.value.phase)
+        assertNull(controller.state.value.deck)
+
+        controller.dispatch(SlideIntent.GoHome)
+
+        assertEquals(Phase.HOME, controller.state.value.phase)
+        assertNull(controller.state.value.deck)
+        assertEquals(0, renderer.closeCount)
+    }
+
+    @Test
     fun blankVeilAndSubtitleAreFlagOnlyTransitions() {
         assertFalse(controller.state.value.blankVeil)
         controller.dispatch(SlideIntent.ToggleBlankVeil)

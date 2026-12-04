@@ -178,6 +178,28 @@ interface SlideCopy {
     val bookmarkRowLabel: String
     /** Row remove-button accessibility label template; placeholder {n}. */
     val deleteBookmarkA11y: String
+
+    // ---- S13: recent-deck home shelf, GoHome and delete-deck confirm ----
+    /** W1 deck top-chrome Home button: back to the library, session kept. */
+    val navHome: String
+    /** Home large title when at least one deck is in the library. */
+    val homeHasDecksTitle: String
+    /** Recent-deck shelf heading. */
+    val homeLibraryHeading: String
+    /** Deck meta template; placeholders {pages} and {time} (relative label). */
+    val deckMeta: String
+    /** Shelf trailing delete button a11y template; placeholder {name}. */
+    val deleteDeckA11y: String
+    /** Delete-deck confirm body template; {name} is the deck name twice. */
+    val deleteDeckConfirm: String
+    /** Relative time bucket: less than one minute ago. */
+    val timeJustNow: String
+    /** Relative time template; placeholder {n} = whole minutes. */
+    val timeMinutesAgo: String
+    /** Relative time template; placeholder {n} = whole hours. */
+    val timeHoursAgo: String
+    /** Relative time template; placeholder {n} = whole days. */
+    val timeDaysAgo: String
 }
 
 /** Simplified Chinese copy (default locale). */
@@ -301,6 +323,19 @@ object ZhCopy : SlideCopy {
     override val bookmarkMarked: String = "已加书签"
     override val bookmarkRowLabel: String = "书签 · 第 {n} 页"
     override val deleteBookmarkA11y: String = "移除第 {n} 页书签"
+
+    // S13 最近课件书架 / GoHome / 删除课件确认（zh-CN）。
+    override val navHome: String = "返回首页"
+    override val homeHasDecksTitle: String = "选择最近的课件继续"
+    override val homeLibraryHeading: String = "最近课件"
+    override val deckMeta: String = "{pages} 页 · 最近打开 {time}"
+    override val deleteDeckA11y: String = "删除课件「{name}」"
+    override val deleteDeckConfirm: String =
+        "{name}：删除课件「{name}」？将只删除本应用内副本及备注/书签/续播数据，设备原始文件不会被修改或删除"
+    override val timeJustNow: String = "刚刚"
+    override val timeMinutesAgo: String = "{n} 分钟前"
+    override val timeHoursAgo: String = "{n} 小时前"
+    override val timeDaysAgo: String = "{n} 天前"
 }
 
 /** English copy (parity with [ZhCopy] key set). */
@@ -424,6 +459,19 @@ object EnCopy : SlideCopy {
     override val bookmarkMarked: String = "Bookmarked"
     override val bookmarkRowLabel: String = "Bookmark · page {n}"
     override val deleteBookmarkA11y: String = "Remove bookmark on page {n}"
+
+    // S13 recent-deck shelf / GoHome / delete-deck confirm (English parity).
+    override val navHome: String = "Back to home"
+    override val homeHasDecksTitle: String = "Pick a recent deck to continue"
+    override val homeLibraryHeading: String = "Recent decks"
+    override val deckMeta: String = "{pages} pages · opened {time}"
+    override val deleteDeckA11y: String = "Delete deck “{name}”"
+    override val deleteDeckConfirm: String =
+        "{name}: delete deck “{name}”? Only the in-app copy and its notes, bookmarks and resume data will be removed; the original file on this device is never modified or deleted"
+    override val timeJustNow: String = "Just now"
+    override val timeMinutesAgo: String = "{n} minutes ago"
+    override val timeHoursAgo: String = "{n} hours ago"
+    override val timeDaysAgo: String = "{n} days ago"
 }
 
 /**

@@ -47,12 +47,14 @@ import io.github.boulea7.slidespace.ui.components.requestDefaultFocusSafely
 import io.github.boulea7.slidespace.ui.components.slideControlFocusReport
 
 /**
- * W1 HOME surface (WP7 / S01/S03/S18). Top brand row with the bilingual
+ * W1 HOME surface (WP7 / S01/S03/S18 / S13). Top brand row with the bilingual
  * language switch (target language name, ≥60dp), the settings gear (WP8
  * Subwindow) and the presenter-window launcher (P). The main area offers the
  * primary SAF PDF CTA and the large original-sample card (default focus,
- * Enter → OpenSample). A dismissible one-line guide bar and the import progress
- * bar complete the surface. P0 renders no recent-library/image entries.
+ * Enter → OpenSample); when the library is non-empty the S13
+ * [RecentDeckShelf] lists recent decks with relative meta and per-row delete.
+ * A dismissible one-line guide bar and the import progress bar complete the
+ * surface.
  */
 @Composable
 fun HomeScreenContent(
@@ -86,13 +88,21 @@ fun HomeScreenContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            // S13: a non-empty library widens the content column to fit the
+            // three-column meta rows and uses the "pick a recent deck" title;
+            // the empty path keeps the original 780dp centered hero layout.
+            val hasDecks = state.decks.isNotEmpty()
             Column(
-                modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth(),
+                modifier = Modifier
+                    .widthIn(max = if (hasDecks) HOME_LIBRARY_MAX_WIDTH_DP.dp else HOME_EMPTY_MAX_WIDTH_DP.dp)
+                    .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(SlideTokens.Space24),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (hasDecks) SlideTokens.Space12 else SlideTokens.Space24,
+                ),
             ) {
                 Text(
-                    text = copy.homeEmptyTitle,
+                    text = if (hasDecks) copy.homeHasDecksTitle else copy.homeEmptyTitle,
                     fontSize = SlideTokens.DisplaySize,
                     fontWeight = SlideTokens.WeightBold,
                     color = SlideTokens.BrandInk,
@@ -119,6 +129,16 @@ fun HomeScreenContent(
                     copy = copy,
                     onOpenSample = { onDispatch(SlideIntent.OpenSample) },
                 )
+
+                if (hasDecks) {
+                    RecentDeckShelf(
+                        decks = state.decks,
+                        copy = copy,
+                        onOpen = { id -> onDispatch(SlideIntent.OpenDeck(id)) },
+                        onDelete = { id -> onDispatch(SlideIntent.DeleteDeck(id)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 state.importProgress?.let { progress ->
                     ImportBar(progress = progress, copy = copy, modifier = Modifier.fillMaxWidth())
@@ -326,3 +346,9 @@ private fun BrandMark() {
         )
     }
 }
+
+/** Empty-library hero column width (unchanged S01/S03 layout). */
+private const val HOME_EMPTY_MAX_WIDTH_DP: Int = 780
+
+/** Non-empty library column width: fits the shelf rows with full meta lines. */
+private const val HOME_LIBRARY_MAX_WIDTH_DP: Int = 1080

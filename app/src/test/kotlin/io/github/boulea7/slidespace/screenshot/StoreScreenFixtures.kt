@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import io.github.boulea7.slidespace.app.ConfirmRequest
+import io.github.boulea7.slidespace.app.DeckSummary
 import io.github.boulea7.slidespace.app.ImportProgress
 import io.github.boulea7.slidespace.app.PageLoad
 import io.github.boulea7.slidespace.app.SlideSettings
@@ -63,6 +65,100 @@ object StoreScreenFixtures {
     fun homeEn(): SlideState = SlideState(
         language = AppLanguage.EN,
         settings = SlideSettings(language = AppLanguage.EN, guideBarDismissed = false),
+    )
+
+    // ---- S13 recent-deck library shelf fixtures -----------------------
+    // Relative timestamps are anchored to the JVM clock at fixture class
+    // load; the shelf formats them into the stable 6-minute / 3-hour /
+    // 2-day buckets (a few ms of composition drift cannot cross a bucket).
+    private val libraryNowMs: Long = System.currentTimeMillis()
+
+    /** Delete target hash: the 24-page review PDF row. */
+    const val LIBRARY_REVIEW_DECK_ID: String = "lib-pdf-review-v3-2f9c4a7e1b6d"
+
+    /**
+     * HOME zh with three library decks in last-opened order: the code
+     * sample (11 pages, 6 minutes ago), the review PDF (24 pages, 3 hours
+     * ago — the DeleteDeck confirm target) and the Q4 roadshow PDF
+     * (18 pages, 2 days ago). The first-run guide bar is dismissed so all
+     * three shelf rows fit the frozen 720dp audience frame unclipped.
+     */
+    fun homeWithLibraryZh(): SlideState = homeZh().copy(
+        settings = SlideSettings(language = AppLanguage.ZH, guideBarDismissed = true),
+        decks = listOf(
+            DeckSummary(
+                id = "lib-sample-10min-8c1d",
+                kind = DeckKind.SAMPLE,
+                sourceName = "10 分钟学会空间课件",
+                sizeBytes = 1_842_000L,
+                pageCount = DECK_PAGE_COUNT,
+                importedAtEpochMs = libraryNowMs - 2L * DAY_MS,
+                lastOpenedAtEpochMs = libraryNowMs - 6L * MINUTE_MS,
+                uriKind = UriKind.ASSET_SAMPLE,
+            ),
+            DeckSummary(
+                id = LIBRARY_REVIEW_DECK_ID,
+                kind = DeckKind.PDF,
+                sourceName = "空间课件评审稿-v3.pdf",
+                sizeBytes = 8_420_000L,
+                pageCount = 24,
+                importedAtEpochMs = libraryNowMs - 5L * DAY_MS,
+                lastOpenedAtEpochMs = libraryNowMs - 3L * HOUR_MS,
+                uriKind = UriKind.SAF_DOC,
+            ),
+            DeckSummary(
+                id = "lib-pdf-q4-roadshow-5e7f",
+                kind = DeckKind.PDF,
+                sourceName = "Q4 产品路演.pdf",
+                sizeBytes = 12_900_000L,
+                pageCount = 18,
+                importedAtEpochMs = libraryNowMs - 20L * DAY_MS,
+                lastOpenedAtEpochMs = libraryNowMs - 2L * DAY_MS,
+                uriKind = UriKind.SAF_DOC,
+            ),
+        ),
+    )
+
+    /** HOME en with the same three decks and English source names. */
+    fun homeWithLibraryEn(): SlideState = homeEn().copy(
+        settings = SlideSettings(language = AppLanguage.EN, guideBarDismissed = true),
+        decks = listOf(
+            DeckSummary(
+                id = "lib-sample-10min-8c1d",
+                kind = DeckKind.SAMPLE,
+                sourceName = "10-Minute Spatial Slides",
+                sizeBytes = 1_842_000L,
+                pageCount = DECK_PAGE_COUNT,
+                importedAtEpochMs = libraryNowMs - 2L * DAY_MS,
+                lastOpenedAtEpochMs = libraryNowMs - 6L * MINUTE_MS,
+                uriKind = UriKind.ASSET_SAMPLE,
+            ),
+            DeckSummary(
+                id = LIBRARY_REVIEW_DECK_ID,
+                kind = DeckKind.PDF,
+                sourceName = "Spatial Deck Review v3.pdf",
+                sizeBytes = 8_420_000L,
+                pageCount = 24,
+                importedAtEpochMs = libraryNowMs - 5L * DAY_MS,
+                lastOpenedAtEpochMs = libraryNowMs - 3L * HOUR_MS,
+                uriKind = UriKind.SAF_DOC,
+            ),
+            DeckSummary(
+                id = "lib-pdf-q4-roadshow-5e7f",
+                kind = DeckKind.PDF,
+                sourceName = "Q4 Product Roadshow.pdf",
+                sizeBytes = 12_900_000L,
+                pageCount = 18,
+                importedAtEpochMs = libraryNowMs - 20L * DAY_MS,
+                lastOpenedAtEpochMs = libraryNowMs - 2L * DAY_MS,
+                uriKind = UriKind.SAF_DOC,
+            ),
+        ),
+    )
+
+    /** Library zh with the global DeleteDeck confirm for the review PDF. */
+    fun deleteDeckConfirmZh(): SlideState = homeWithLibraryZh().copy(
+        confirm = ConfirmRequest.DeleteDeck(LIBRARY_REVIEW_DECK_ID),
     )
 
     /** HOME importing: ImportBar at 3/11. */
@@ -164,4 +260,8 @@ object StoreScreenFixtures {
     private const val PAGE_HEIGHT_PX: Int = 720
     private const val OVERTIME_MS: Long = 125_000L
     private const val OVERTIME_SEC: Long = 65L
+
+    private const val MINUTE_MS: Long = 60_000L
+    private const val HOUR_MS: Long = 60L * MINUTE_MS
+    private const val DAY_MS: Long = 24L * HOUR_MS
 }

@@ -453,4 +453,28 @@ object SlideIcons {
             }
         }
     }
+
+    /**
+     * Home (S13): a house outline with a pitched roof, body and a door. Used by
+     * the W1 deck top chrome to return to the recent-deck library while the
+     * deck session stays alive. Original 24dp linear glyph.
+     */
+    val Home: ImageVector by lazy {
+        builder("SlideHome") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 11.2f)
+                lineTo(12f, 4.6f)
+                lineTo(20f, 11.2f)
+                moveTo(6.6f, 9.8f)
+                lineTo(6.6f, 19.4f)
+                lineTo(17.4f, 19.4f)
+                lineTo(17.4f, 9.8f)
+                moveTo(10f, 19.4f)
+                lineTo(10f, 14.6f)
+                lineTo(14f, 14.6f)
+                lineTo(14f, 19.4f)
+            }
+        }
+    }
 }

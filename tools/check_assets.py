@@ -88,6 +88,10 @@ REQUIRED_SCRIPTS = (
 # Source frames the store composer depends on (must exist and decode).
 REQUIRED_SCREENS = (
     "real-audience-home-zh.png",
+    "real-audience-home-library-zh.png",
+    "real-audience-home-library-en.png",
+    "real-audience-delete-deck-confirm-zh.png",
+    "real-confirm-delete-deck-zh.png",
     "real-window-audience-zh.png",
     "real-window-audience-en.png",
     "real-window-presenter-zh.png",

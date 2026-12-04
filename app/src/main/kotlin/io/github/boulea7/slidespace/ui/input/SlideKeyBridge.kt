@@ -71,6 +71,14 @@ val LocalSlideKeyContext = staticCompositionLocalOf<SlideKeyContext?> { null }
  * map every route to the single [dispatch] entry plus the window/back
  * callbacks. Unrouted keys return false so the Compose focus chain can activate
  * the focused button/slider/text field (Space/Enter/Tab).
+ *
+ * [deckActive] gates the four page-navigation routes (next/prev/first/last):
+ * after S13 GoHome the Audience tree stays mounted with the deck session still
+ * in state, but the HOME shelf is interactive, so flip keys must not turn the
+ * background deck's pages. The Audience passes `state.phase == Phase.DECK`, the
+ * Presenter passes `state.deck != null` and the Settings subwindow passes
+ * `{ false }` (it has no page context). When inactive the route returns false
+ * (not consumed).
  */
 fun Modifier.slideKeyPreview(
     keyContext: SlideKeyContext,
@@ -81,6 +89,7 @@ fun Modifier.slideKeyPreview(
     onTogglePresenter: () -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
+    deckActive: () -> Boolean = { true },
 ): Modifier = this.onPreviewKeyEvent { keyEvent ->
     val native = keyEvent.nativeKeyEvent
     val input = KeyInput(
@@ -92,22 +101,30 @@ fun Modifier.slideKeyPreview(
     val route = SlideKeyRouter.route(input, keyContext.routeContext())
     val shift = SlideKeyRouter.isShiftDown(native.metaState)
     when (route) {
-        KeyRoute.FLIP_NEXT -> {
+        KeyRoute.FLIP_NEXT -> if (deckActive()) {
             dispatch(SlideIntent.Flip(delta = 1, source = InputSource.KEYBOARD))
             true
+        } else {
+            false
         }
-        KeyRoute.FLIP_PREV -> {
+        KeyRoute.FLIP_PREV -> if (deckActive()) {
             dispatch(SlideIntent.Flip(delta = -1, source = InputSource.KEYBOARD))
             true
+        } else {
+            false
         }
-        KeyRoute.FIRST -> {
+        KeyRoute.FIRST -> if (deckActive()) {
             dispatch(SlideIntent.JumpTo(index = 0))
             true
+        } else {
+            false
         }
-        KeyRoute.LAST -> {
+        KeyRoute.LAST -> if (deckActive()) {
             val count = pageCount()
             if (count > 0) dispatch(SlideIntent.JumpTo(index = count - 1))
             true
+        } else {
+            false
         }
         KeyRoute.TOGGLE_PRESENTER -> {
             onTogglePresenter()

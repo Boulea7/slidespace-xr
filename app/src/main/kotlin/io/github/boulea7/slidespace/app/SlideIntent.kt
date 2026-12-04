@@ -55,6 +55,14 @@ sealed interface SlideIntent {
      */
     data class ToggleBookmarkAt(val index: Int) : SlideIntent
 
+    /**
+     * Return to the W1 HOME library (S13 Home button / shelf navigation).
+     * The open deck session — deck, current page, bookmarks, render state and
+     * the renderer itself — is preserved; only [SlideState.phase] becomes
+     * [Phase.HOME], so reopening the same deck resumes the live session.
+     */
+    data object GoHome : SlideIntent
+
     /** Toggle the white glass blank veil (flag seam; no P0 UI entry). */
     data object ToggleBlankVeil : SlideIntent
 

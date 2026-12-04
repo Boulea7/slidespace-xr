@@ -25,17 +25,23 @@ import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
 import io.github.boulea7.slidespace.app.ConfirmRequest
+import io.github.boulea7.slidespace.i18n.CopyFormat
 import io.github.boulea7.slidespace.i18n.SlideCopy
 import io.github.boulea7.slidespace.tokens.SlideTokens
 import io.github.boulea7.slidespace.tokens.slideGlassSurface
 
 /**
- * Modal-style destructive confirmation card (WP8 / S14). The P0 Settings flow
- * only raises [ConfirmRequest.ClearAllData]; the card states the irreversible
- * scope (app copies/notes/stats only; original device files untouched) and
- * isolates the destructive confirm action with a ≥24dp gap. Confirm uses the
- * warm-red status ink with white text (never a near-black fill); Cancel is the
- * secondary glass button.
+ * Modal-style destructive confirmation card (WP8 / S13). Two requests share
+ * the same glass skeleton, warning tile and Cancel / warm-red Confirm row:
+ * - [ConfirmRequest.ClearAllData] states the irreversible whole-data scope
+ *   (app copies/notes/stats only; original device files untouched);
+ * - [ConfirmRequest.DeleteDeck] names the deck ([deckName], resolved by the
+ *   host from `state.decks`; falls back to the first 12 hash chars) and states
+ *   that only the in-app copy plus notes/bookmarks/resume data are removed.
+ *
+ * Confirm uses the warm-red status ink with white text (never a near-black
+ * fill); Cancel is the secondary glass button. The destructive action is
+ * isolated with a >=24dp gap.
  */
 @Composable
 fun ConfirmCard(
@@ -44,8 +50,34 @@ fun ConfirmCard(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    deckName: String? = null,
 ) {
-    if (confirm !is ConfirmRequest.ClearAllData) return
+    val message = when (confirm) {
+        is ConfirmRequest.ClearAllData -> copy.clearDataConfirm
+        is ConfirmRequest.DeleteDeck -> {
+            val name = deckName ?: confirm.hash.take(DECK_NAME_FALLBACK_LENGTH)
+            CopyFormat.format(copy.deleteDeckConfirm, "name" to name)
+        }
+        null -> return
+    }
+    ConfirmCardSkeleton(
+        message = message,
+        copy = copy,
+        onConfirm = onConfirm,
+        onCancel = onCancel,
+        modifier = modifier,
+    )
+}
+
+/** Shared card skeleton: warning tile + centered message + Cancel/Confirm row. */
+@Composable
+private fun ConfirmCardSkeleton(
+    message: String,
+    copy: SlideCopy,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -76,7 +108,7 @@ fun ConfirmCard(
             )
         }
         Text(
-            text = copy.clearDataConfirm,
+            text = message,
             fontSize = SlideTokens.BodySize,
             fontWeight = SlideTokens.WeightMedium,
             color = SlideTokens.Ink1,
@@ -138,3 +170,6 @@ private fun SlideDestructiveButton(
         )
     }
 }
+
+/** Hash prefix used as the confirm card name when no library summary resolves. */
+private const val DECK_NAME_FALLBACK_LENGTH: Int = 12

@@ -11,7 +11,7 @@ committed under ``store/screens/``.
 
 Outputs (all JPEG, exact dimensions, <= 5 MiB):
   store/detail-1.jpg .. store/detail-5.jpg   2560x1440
-    1 首页课件库 (real-audience-home-zh)
+    1 首页课件库 (real-audience-home-library-zh; S13 recent shelf)
     2 W1 观众窗翻页 + 激光 (real-window-audience-zh)
     3 W2 演讲者窗工作台 (real-window-presenter-zh)
     4 激光 / 聚光 (real-window-audience-en, spotlight frame)
@@ -713,7 +713,10 @@ def render_square_poster() -> Image.Image:
 
 def main() -> int:
     shots = {
-        "home": load_shot("real-audience-home-zh.png"),
+        # S13: detail-1 leads with the real recent-deck library shelf frame
+        # (three rows + relative meta), matching the "home library / recent
+        # continue" copy on detail-1.
+        "home": load_shot("real-audience-home-library-zh.png"),
         "audience_laser": load_shot("real-window-audience-zh.png"),
         "presenter": load_shot("real-window-presenter-zh.png"),
         "audience_spot": load_shot("real-window-audience-en.png"),

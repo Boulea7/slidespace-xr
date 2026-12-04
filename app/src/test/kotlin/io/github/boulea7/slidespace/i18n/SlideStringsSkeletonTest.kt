@@ -124,6 +124,17 @@ class SlideStringsSkeletonTest {
         "bookmarkMarked",
         "bookmarkRowLabel",
         "deleteBookmarkA11y",
+        // S13 recent-library home / GoHome / delete-deck confirm table.
+        "navHome",
+        "homeHasDecksTitle",
+        "homeLibraryHeading",
+        "deckMeta",
+        "deleteDeckA11y",
+        "deleteDeckConfirm",
+        "timeJustNow",
+        "timeMinutesAgo",
+        "timeHoursAgo",
+        "timeDaysAgo",
     )
 
     @Test

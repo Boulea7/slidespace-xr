@@ -52,4 +52,35 @@ class ConfirmCardScreenshotTest {
             }
         }
     }
+
+    /**
+     * S13 DeleteDeck leaf frame (same 560x460dp xhdpi canvas = 1120x920 px):
+     * the card names the resolved review PDF twice in the bilingual confirm
+     * template and keeps the same warning tile + Cancel / warm-red Confirm row.
+     */
+    @Test
+    fun realConfirmDeleteDeckChinese() {
+        ScreenshotCapture.capture(
+            fileName = "real-confirm-delete-deck-zh.png",
+            expectedWidthPx = PresenterScreenFixtures.CONFIRM_WIDTH_PX,
+            expectedHeightPx = PresenterScreenFixtures.CONFIRM_HEIGHT_PX,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(SlideTokens.Paper1, SlideTokens.Paper0)))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ConfirmCard(
+                    confirm = ConfirmRequest.DeleteDeck("lib-pdf-review-v3-2f9c4a7e1b6d"),
+                    copy = ZhCopy,
+                    onConfirm = {},
+                    onCancel = {},
+                    deckName = "空间课件评审稿-v3.pdf",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
 }

@@ -175,6 +175,12 @@ class SlideController(
 
         is SlideIntent.ToggleBookmarkAt -> reduceToggleBookmarkAt(s, intent.index)
 
+        // S13: Home returns to the library but keeps the whole deck session
+        // (deck/currentIndex/bookmarks/pageStates/renderer) alive; the next
+        // OpenDeck of the same hash reuses openDeckSession and the renderer's
+        // openDeck closes the previous PDF internally first.
+        SlideIntent.GoHome -> s.copy(phase = Phase.HOME)
+
         SlideIntent.ToggleBlankVeil -> s.copy(blankVeil = !s.blankVeil)
 
         is SlideIntent.SetPointerTool -> s.copy(pointerTool = intent.tool)
@@ -367,6 +373,7 @@ class SlideController(
             is SlideIntent.SetPresenterOpen,
             is SlideIntent.SetSettingsOpen,
             SlideIntent.ToggleBlankVeil,
+            SlideIntent.GoHome,
             SlideIntent.DismissBanner,
             SlideIntent.CancelConfirm -> Unit // pure flag/state transitions
 

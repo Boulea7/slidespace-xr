@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import com.pico.spatial.ui.design.Text
+import io.github.boulea7.slidespace.app.ConfirmRequest
 import io.github.boulea7.slidespace.app.PointerTool
 import io.github.boulea7.slidespace.app.SlideIntent
 import io.github.boulea7.slidespace.app.SlideState
@@ -23,6 +24,7 @@ import io.github.boulea7.slidespace.app.ports.NoopHapticPort
 import io.github.boulea7.slidespace.i18n.SlideCopy
 import io.github.boulea7.slidespace.platform.SlidePdfPicker
 import io.github.boulea7.slidespace.tokens.SlideTokens
+import io.github.boulea7.slidespace.ui.components.ConfirmCard
 import io.github.boulea7.slidespace.ui.components.StatusBannerView
 import io.github.boulea7.slidespace.ui.components.SlideIconButton
 import io.github.boulea7.slidespace.ui.components.SlideIcons
@@ -94,6 +96,11 @@ fun AudienceScreenContent(
                 onTogglePresenter = onTogglePresenter,
                 onOpenSettings = onOpenSettings,
                 onBack = onBack,
+                // S13 GoHome keeps the deck session in state while showing the
+                // HOME shelf; flip keys must only drive the deck in DECK phase.
+                deckActive = {
+                    state.phase == io.github.boulea7.slidespace.app.Phase.DECK
+                },
             ),
     ) {
         if (storageError) {
@@ -124,6 +131,30 @@ fun AudienceScreenContent(
                 onOpenSettings = onOpenSettings,
                 laserMoveHeld = { keyContext.laserMoveHeld },
             )
+        }
+
+        // S13 global confirm host for every phase (HOME shelf DeleteDeck and
+        // the legacy ClearAllData request). The scrim is a cool 10% BrandInk
+        // wash (never a near-black fill); Esc/back reaches handleBack first
+        // and cancels the request via the production onBack chain.
+        state.confirm?.let { request ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(SlideTokens.BrandInk.copy(alpha = DELETE_CONFIRM_SCRIM_ALPHA)),
+                contentAlignment = Alignment.Center,
+            ) {
+                ConfirmCard(
+                    confirm = request,
+                    copy = copy,
+                    onConfirm = { onDispatch(SlideIntent.Confirm) },
+                    onCancel = { onDispatch(SlideIntent.CancelConfirm) },
+                    deckName = (request as? ConfirmRequest.DeleteDeck)?.hash?.let { hash ->
+                        state.decks.firstOrNull { it.id == hash }?.sourceName
+                    },
+                    modifier = Modifier.fillMaxWidth(DELETE_CONFIRM_CARD_WIDTH_FRACTION),
+                )
+            }
         }
     }
     }
@@ -212,6 +243,13 @@ private fun DeckTopChrome(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SlideTokens.GapMin),
     ) {
+        // S13 Home: return to the recent-deck library; the deck session stays
+        // alive in the controller/renderer (GoHome only flips the phase).
+        SlideIconButton(
+            icon = SlideIcons.Home,
+            contentDescription = copy.navHome,
+            onClick = { onDispatch(SlideIntent.GoHome) },
+        )
         Text(
             text = copy.brandTitle,
             fontSize = SlideTokens.BodySmSize,
@@ -249,3 +287,9 @@ private fun DeckTopChrome(
         )
     }
 }
+
+/** S13 global confirm scrim: cool brand-ink wash, deliberately not black. */
+private const val DELETE_CONFIRM_SCRIM_ALPHA: Float = 0.10f
+
+/** Confirm card width as a fraction of the W1 audience frame. */
+private const val DELETE_CONFIRM_CARD_WIDTH_FRACTION: Float = 0.55f

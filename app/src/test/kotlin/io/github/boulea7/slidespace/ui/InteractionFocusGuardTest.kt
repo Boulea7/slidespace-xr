@@ -1,6 +1,7 @@
 package io.github.boulea7.slidespace.ui
 
 import io.github.boulea7.slidespace.support.SourceFiles
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,8 +12,10 @@ import java.io.File
  * lives in Compose/PICO and is exercised by the Roborazzi frames). Locks the
  * ≥60dp hit-target contract, the no-near-black visual red line, the keyboard
  * bridge wiring and the cut line: S10 blank-veil (B) and S11 bookmarks (K +
- * W2 panel/badges) are shipped and wired through the frozen router, while
- * C (subtitle) stays reserved `NONE` and the subtitle P1 entry remains hidden.
+ * W2 panel/badges) are shipped and wired through the frozen router, S13 ships
+ * the recent-library shelf / GoHome deck-active guards / global delete confirm
+ * host, while C (subtitle) stays reserved `NONE` and the subtitle P1 entry
+ * remains hidden.
  */
 class InteractionFocusGuardTest {
 
@@ -214,6 +217,85 @@ class InteractionFocusGuardTest {
         listOf(
             "bookmarkToggle", "bookmarkPanelTitle", "bookmarkPanelEmpty",
             "bookmarkMarked", "bookmarkRowLabel", "deleteBookmarkA11y",
+        ).forEach { key ->
+            assertTrue("SlideCopy must declare $key", strings.contains("val $key: String"))
+        }
+    }
+
+    @Test
+    fun s13RecentLibraryHomeGoHomeAndDeleteConfirmAreWired() {
+        // Intent + pure reducer: GoHome flips to HOME but keeps the session.
+        val intent = SourceFiles.readMain("kotlin/io/github/boulea7/slidespace/app/SlideIntent.kt")
+        assertTrue(intent.contains("data object GoHome : SlideIntent"))
+        val controller = SourceFiles.readMain("kotlin/io/github/boulea7/slidespace/app/SlideController.kt")
+        assertTrue(controller.contains("SlideIntent.GoHome -> s.copy(phase = Phase.HOME)"))
+        assertTrue(controller.contains("SlideIntent.GoHome,"))
+
+        // The bridge gains the deckActive gate and the three windows pass their
+        // context (Audience = DECK phase, Presenter = deck present, Settings = off).
+        val bridge = readUi("input/SlideKeyBridge.kt")
+        assertTrue(bridge.contains("deckActive: () -> Boolean = { true }"))
+        assertEquals(4, Regex("if \\(deckActive\\(\\)\\)").findAll(bridge).count())
+        val audience = readUi("audience/AudienceScreen.kt")
+        assertTrue(audience.contains("deckActive = {"))
+        assertTrue(audience.contains("state.phase == io.github.boulea7.slidespace.app.Phase.DECK"))
+        assertTrue(audience.contains("SlideIcons.Home"))
+        assertTrue(audience.contains("onDispatch(SlideIntent.GoHome)"))
+        assertTrue(audience.contains("ConfirmCard("))
+        assertTrue(audience.contains("deckName = (request as? ConfirmRequest.DeleteDeck)"))
+        val presenter = readUi("presenter/PresenterScreen.kt")
+        assertTrue(presenter.contains("deckActive = { state.deck != null }"))
+        val settings = readUi("settings/SettingsSubwindow.kt")
+        assertTrue(settings.contains("deckActive = { false }"))
+
+        // Pure relative-time formatter + labels.
+        val timeFormat = readUi("components/TimeFormat.kt")
+        assertTrue(timeFormat.contains("data class RelativeLabels("))
+        assertTrue(timeFormat.contains("fun formatRelative("))
+
+        // Original Home glyph.
+        val icons = readUi("components/SlideIcons.kt")
+        assertTrue(icons.contains("val Home: ImageVector"))
+
+        // Shelf contract: sorted-by-state rows are plain glass Role.Button
+        // rows (parent scrolls), kind tile picks Sample/Pdf, trailing trash.
+        val shelf = readUi("home/RecentDeckShelf.kt")
+        assertTrue(shelf.contains("fun RecentDeckShelf("))
+        assertTrue(shelf.contains("SlideTimeFormat.formatRelative("))
+        assertTrue(shelf.contains("DeckKind.SAMPLE"))
+        assertTrue(shelf.contains("SlideIcons.Sample"))
+        assertTrue(shelf.contains("SlideIcons.Pdf"))
+        assertTrue(shelf.contains("SlideIcons.Trash"))
+        assertTrue(shelf.contains("Role.Button"))
+        assertTrue(shelf.contains("RadiusRow"))
+        assertTrue(shelf.contains("SlideTokens.GlassCard"))
+        assertTrue(shelf.contains("SlideTokens.BrandSoft"))
+        assertTrue(shelf.contains("copy.homeLibraryHeading"))
+        assertTrue(shelf.contains("copy.deckMeta"))
+        assertTrue(shelf.contains("copy.deleteDeckA11y"))
+
+        // HomeScreen widens for a non-empty library, switches the title and
+        // mounts the shelf between the sample card and the import bar.
+        val home = readUi("home/HomeScreen.kt")
+        assertTrue(home.contains("HOME_LIBRARY_MAX_WIDTH_DP: Int = 1080"))
+        assertTrue(home.contains("HOME_EMPTY_MAX_WIDTH_DP: Int = 780"))
+        assertTrue(home.contains("if (hasDecks) copy.homeHasDecksTitle else copy.homeEmptyTitle"))
+        assertTrue(home.contains("RecentDeckShelf("))
+        assertTrue(home.contains("onOpen = { id -> onDispatch(SlideIntent.OpenDeck(id)) }"))
+        assertTrue(home.contains("onDelete = { id -> onDispatch(SlideIntent.DeleteDeck(id)) }"))
+
+        // ConfirmCard handles both request kinds with the optional deck name.
+        val confirm = readUi("components/ConfirmCard.kt")
+        assertTrue(confirm.contains("deckName: String? = null"))
+        assertTrue(confirm.contains("copy.deleteDeckConfirm"))
+        assertTrue(confirm.contains("CopyFormat.format(copy.deleteDeckConfirm"))
+
+        // The ten S13 bilingual keys are declared in the frozen table.
+        val strings = SourceFiles.readMain("kotlin/io/github/boulea7/slidespace/i18n/SlideStrings.kt")
+        listOf(
+            "navHome", "homeHasDecksTitle", "homeLibraryHeading", "deckMeta",
+            "deleteDeckA11y", "deleteDeckConfirm", "timeJustNow",
+            "timeMinutesAgo", "timeHoursAgo", "timeDaysAgo",
         ).forEach { key ->
             assertTrue("SlideCopy must declare $key", strings.contains("val $key: String"))
         }

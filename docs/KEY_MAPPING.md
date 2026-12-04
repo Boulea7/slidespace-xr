@@ -31,6 +31,32 @@
 备注编辑器内的 `Ctrl/Cmd+S` 由文本编辑层处理为立即保存（绕过 500ms 防抖）；
 全局路由在 `textFocused` 时把除 `Esc` 外的按键交给编辑器。
 
+### S13 首页书架、GoHome 与删除确认
+
+- W1 放映顶栏品牌文字左侧新增原创 `Home` 图标按钮（contentDescription
+  `navHome`＝「返回首页」/「Back to home」，无物理键绑定），点击分发
+  `SlideIntent.GoHome`：纯 reduce 只把 `phase` 切回 `HOME`，课件会话
+  （`deck`、`currentIndex`、`bookmarks`、`pageStates` 与渲染器）全部保留、
+  不关闭 PdfRenderer；再次从书架打开同一课件复用存活会话。
+- 键桥 `slideKeyPreview` 新增 `deckActive: () -> Boolean = { true }` 门控：
+  `FLIP_NEXT`/`FLIP_PREV`/`FIRST`/`LAST` 四条路由在门控为 false 时返回
+  false（不消费，交给 Compose 焦点链）。三个挂载点分别传：Audience
+  `state.phase == Phase.DECK`（GoHome 后在首页，←/→/Home/End 不会偷翻
+  后台课件）、Presenter `state.deck != null`（W2 随存活会话继续可用）、
+  Settings 子窗 `{ false }`（无页面上下文）。
+- 首页「最近课件」书架（`RecentDeckShelf`）每行是全宽玻璃 `Role.Button`
+  （≥60dp、焦点上报）：`Tab`/`↑↓` 可达，`Enter` 打开该行课件
+  （`OpenDeck(id)`）；行尾 Trash `SlideIconButton` 是独立控件，
+  contentDescription 为 `deleteDeckA11y`（`删除课件「{name}」`），激活后
+  分发 `DeleteDeck(id)` 并在 W1 根层弹出全局确认宿主。确认卡
+  `ConfirmCard` 同时支持 `ClearAllData` 与 `DeleteDeck`（文案含课件名
+  两次，名字由 `state.decks` 按 hash 解析，缺省回退 hash 前 12 字符）；
+  遮罩为 `BrandInk` 10% 冷压暗（非黑），`Esc` 经 `handleBack` 的确认
+  优先链先取消确认。
+- 书架时间元信息由纯 JVM `SlideTimeFormat.formatRelative` 分桶：<60s
+  「刚刚」、<60min「{n} 分钟前」、<24h「{n} 小时前」、<7d「{n} 天前」、
+  更早同年 `MM-dd` / 跨年 `yyyy-MM-dd`。
+
 ## 手柄 / 射线 / 触屏 / 注视
 
 - **手柄射线**：PICO Planar 窗口上的控制器射线以 Compose 指针事件送达
@@ -68,6 +94,17 @@
   `real-window-presenter-bookmarks-zh.png`（2000×1520，面板三行）；
   `ThumbnailStripScreenshotTest` 锁定第 2/5 页角标；
   `InteractionFocusGuardTest.s11BookmarkSurfaceIsWired…` 做源码接线守卫。
+- S13 最近库首页 / GoHome / 删除确认：`SlideControllerTest.goHomeReturnsToHomePhaseButKeepsDeckSession`
+  （phase=HOME 而 deck/currentIndex/bookmarks 保留、`renderer.closeCount`
+  不增、无额外渲染请求，会话仍可翻页）与 `goHomeFromHomeIsHarmless`；
+  `RelativeTimeFormatTest` 固定 UTC now 断言刚刚/分/时/天桶边界与
+  MM-dd、yyyy-MM-dd、未来时间钳制；`HomeLibraryScreenshotTest` 产出
+  `real-audience-home-library-zh/en.png`（1280×720dp → 2560×1440，三行
+  书架完整）与 `real-audience-delete-deck-confirm-zh.png`（全局确认宿主 +
+  10% BrandInk 冷压暗 scrim）；`ConfirmCardScreenshotTest.realConfirmDeleteDeckChinese`
+  产出 `real-confirm-delete-deck-zh.png`（560×460dp → 1120×920，课件名
+  两次）；`InteractionFocusGuardTest.s13RecentLibraryHomeGoHomeAndDeleteConfirmAreWired`
+  锁定 `deckActive` 四处门控计数、三个挂载点与书架/确认卡接线。
 - S10 白纱像素契约：`BlankVeilScreenshotTest` 产出
   `real-window-audience-veil-zh.png`（已确认风险，2560×1440，底部
   非交互提示胶囊 + 控制条选中态 BrandInk 按钮）与

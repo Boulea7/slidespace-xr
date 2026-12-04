@@ -52,10 +52,65 @@
     **11 页**中英双语原创样片《10 分钟学会空间课件》（960×540 pt 确定性
     PDF，内容哈希有测试锁定）。
 
-**P1 六项进度**：**S10 白纱遮屏与 S11 书签用户面已交付（2026-12-05，见下
-「S10 白纱」「S11 书签」与 `docs/SPEC.md` §2）**；其余四项（S02 图片多选/
-文件夹树导入、S13 最近库首页、S15 三步引导、S17 字幕条）仍整组隐藏，
-无入口、无死键（字幕键 `C` 仍路由 `NONE`）。
+**P1 六项进度**：**S10 白纱遮屏、S11 书签用户面与 S13 最近课件书架/回首页/
+删除确认宿主已交付（2026-12-05，见下「S13 最近课件书架」「S11 书签」
+「S10 白纱」与 `docs/SPEC.md` §2）**；其余三项（S02 图片多选/文件夹树导入、
+S15 三步引导、S17 字幕条）仍整组隐藏，无入口、无死键（字幕键 `C` 仍路由
+`NONE`）。
+
+### S13 最近课件书架 + GoHome + 删除确认宿主（已交付）
+
+- 后端闭环早已就绪（`bootstrap` 把 `decks` 按 `lastOpenedAtEpochMs` 降序写入
+  `state.decks`；`OpenDeck(id)` 重开会话；`DeleteDeck(hash)` →
+  `ConfirmRequest.DeleteDeck` → `Confirm` 执行 `dataClear.deleteDeckData` +
+  `library.remove`），本包补齐用户面：新增 `SlideIntent.GoHome`，纯 reduce
+  只置 `phase = Phase.HOME`，**保留** deck 会话/当前页/书签/页面状态与渲染器
+  （不关闭 PdfRenderer）；`SlideKeyBridge.slideKeyPreview` 新增
+  `deckActive: () -> Boolean = { true }`，四条翻页路由在门控 false 时返回
+  false 不消费——Audience 传 `state.phase == Phase.DECK`、Presenter 传
+  `state.deck != null`、Settings 子窗传 `{ false }`，GoHome 后首页按键不会
+  偷翻后台课件。
+- 新增原创 24dp 线性 `SlideIcons.Home`（屋顶+房体+门）；W1 放映顶栏
+  `DeckTopChrome` 品牌文字前加 Home `SlideIconButton`（`navHome`＝返回首页/
+  Back to home，分发 `GoHome`）。
+- 新增 `ui/home/RecentDeckShelf.kt`：标题 Row（`homeLibraryHeading`＝最近课件/
+  Recent decks + 数量 chip）+ `Column`（父 HomeScreen 已 verticalScroll，
+  不用 LazyColumn），每条全宽玻璃 Row（`slideGlassSurface(RadiusRow, GlassCard)`、
+  `clickable(Role.Button)`、焦点上报、≥60dp）：56dp BrandSoft tile 按
+  `DeckKind` 选原创图标（SAMPLE→`Sample`，PDF/IMAGES→`Pdf`）；
+  `sourceName`（Semibold Ink1，单行 Ellipsis）+ `deckMeta`
+  （`{pages} 页 · 最近打开 {time}` / `{pages} pages · opened {time}`，
+  MetaSize Ink3）；尾部 Trash `SlideIconButton` 以 `deleteDeckA11y`
+  （`删除课件「{name}」`）为描述分发 `DeleteDeck(id)`，与整行打开独立。
+- 纯 JVM `SlideTimeFormat.formatRelative(epochMs, nowMs, RelativeLabels(...))`
+  分桶：<60s 刚刚、<60min `{n} 分钟前`、<24h `{n} 小时前`、<7d `{n} 天前`、
+  更早同年 `MM-dd` / 跨年 `yyyy-MM-dd`（可选 zone，测试用 UTC 固定时钟）。
+- `HomeScreenContent` 内层列宽按 `decks` 空/非空切换 780dp / 1080dp；大标题
+  空库显 `homeEmptyTitle`、有库显 `homeHasDecksTitle`（选择最近的课件继续/
+  Pick a recent deck to continue）；`SampleDeckCard` 后、`ImportBar` 前插入
+  书架（`onOpen=OpenDeck(id)`、`onDelete=DeleteDeck(id)`）；空库夹具路径
+  视觉不变。
+- W1 根 Box 在 `when(phase)` 之后挂载**全局确认宿主**：`state.confirm` 非空时
+  铺 `BrandInk.copy(alpha=0.10f)` 冷压暗 scrim（非黑）+ 居中
+  `ConfirmCard`（宽 0.55f）；`ConfirmCard` 新增 `deckName: String? = null`，
+  抽出共享骨架，ClearAllData 用 `clearDataConfirm`，DeleteDeck 用
+  `deleteDeckConfirm`（课件名两次，宿主按 hash 从 `state.decks` 解析
+  sourceName，缺省回退 hash 前 12 字符）；Esc 经 `handleBack` 确认优先链
+  取消。Settings 子窗旧调用默认参数兼容。
+- 10 个新键按序加入冻结键表并 zh/en 同序同占位符（`navHome`、
+  `homeHasDecksTitle`、`homeLibraryHeading`、`deckMeta`、`deleteDeckA11y`、
+  `deleteDeckConfirm`、`timeJustNow`、`timeMinutesAgo`、`timeHoursAgo`、
+  `timeDaysAgo`）。
+- 证据：`HomeLibraryScreenshotTest` 产出
+  `store/screens/real-audience-home-library-zh.png` / `-en.png`
+  （1280×720dp → 2560×1440，三行书架 11 页·6 分钟前 / 24 页·3 小时前 /
+  18 页·2 天前完整无裁切、EN 不溢出）与
+  `real-audience-delete-deck-confirm-zh.png`（scrim + 确认卡）；
+  `ConfirmCardScreenshotTest.realConfirmDeleteDeckChinese` 产出
+  `real-confirm-delete-deck-zh.png`（560×460dp → 1120×920）；
+  `RelativeTimeFormatTest` 6 例固定时钟桶边界；`SlideControllerTest`
+  GoHome 两会话保留用例；`InteractionFocusGuardTest.s13…` 接线守卫；
+  `tools/make_store_assets.py` 的 detail-1 源帧改用书架首页。
 
 ### S11 书签用户面（已交付）
 
@@ -140,6 +195,7 @@
 | `Ctrl/Cmd+S` | 备注立即保存 |
 | `B` | S10 白纱遮屏开关（遮罩指针透传，遮屏中仍可翻页；首次弹风险卡，确认后持久化） |
 | `K` | S11 书签开关：标记/取消当前页（W2 标题栏书签按钮等价；书签列表面板可跳页/删除） |
+| 顶栏 `Home` 按钮 | S13 返回最近课件书架（`GoHome` 只切相位、保留课件会话）；书架行 `Tab`/方向键可达、`Enter` 打开，行尾 Trash 独立触发删除确认；首页时翻页键被 `deckActive` 门控不消费 |
 | `C` | 预留键（S17 字幕），当前切片路由 `NONE` 不消费 |
 
 所有可点目标最小 60 dp；按钮有 `Role.Button` 与内容描述；提供三档字号、
@@ -167,7 +223,7 @@ Google/Maven Central/Gradle Plugin Portal 与 PICO Maven 镜像解析；
 export JAVA_HOME="$HOME/.local/share/mise/installs/java/temurin-21"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 
-# 验收命令：258 个 JVM 测试（49 个测试类）+ release APK
+# 验收命令：271 个 JVM 测试（51 个测试类）+ release APK
 ./gradlew --offline testDebugUnitTest assembleRelease
 
 # 完整矩阵（CI 同款）
@@ -196,8 +252,9 @@ python3 -I tools/vibelab_check.py .
 
 测试分层：
 
-- **纯 Kotlin 内核**（domain/state/import/data）：控制器 28 例、键位路由 15 例、
-  PointerMath 11 例、原子存储/四类 Store（`SettingsStoreTest` 7 例含 S10
+- **纯 Kotlin 内核**（domain/state/import/data）：控制器 30 例（含 S11
+  任意页书签 2 例与 S13 GoHome 会话保留 2 例）、键位路由 15 例、
+  相对时间分桶 6 例、PointerMath 11 例、原子存储/四类 Store（`SettingsStoreTest` 7 例含 S10
   `veilRiskAcknowledged` 往返与旧 JSON 默认 false）、SHA-256 导入、缓存字节预算、
   渲染宽度策略、Manifest 契约、i18n parity、法律资产等；`DomainPurityTest`
   禁止 `domain/` 依赖 Android。
@@ -216,15 +273,17 @@ python3 -I tools/vibelab_check.py .
 
 ## 五、验证状态：已验证 vs 待真机（诚实清单）
 
-**已在本机/CI 证据中验证**：上述 258 个 JVM 测试 0 失败（2026-12-05 S11
-增量复跑；P0 基线 243，S10 +5、S11 +7）；debug/release/
-androidTest APK 任务可构建（release 未签名 APK 约 24.5 MiB，仅 arm64-v8a，
-zipalign `-P 16` 与 16 KB ELF 对齐通过）；spatial-lint strict 对 143 文件
-0 error/0 warning；Vibe Lab 检查器 `PASS 25 · WARN 1（gitignored
-local.properties）· FAIL 0`；资产台账 22/22、`store/screens/` 52 张
-`real-*.png` 全部可解码（含 S11 书签三帧）；R1001 官方图标检查
-`FAIL=0 WARN=0`；CI 工作流覆盖四门 Gradle 任务、lint、Python 工具、
-清单/资产/IP/泄漏/许可门禁与占位符扫描。
+**已在本机/CI 证据中验证**：上述 271 个 JVM 测试 0 失败（2026-12-05 S13
+增量复跑；S11 后 258/49，S13 +13：新增 `RelativeTimeFormatTest` 6 例、
+`HomeLibraryScreenshotTest` 3 帧、控制器 GoHome 2 例、S13 接线守卫 1 例、
+DeleteDeck 确认卡帧 1 例，新增 2 个测试类）；debug/release/
+androidTest APK 任务可构建（release 未签名 APK 约 24.6 MiB，仅 arm64-v8a，
+zipalign `-P 16` 与 16 KB ELF 对齐通过）；spatial-lint strict 对 148 文件
+0 error/0 warning；Vibe Lab 检查器（starter 与仓库内两份）`PASS 25 · WARN 1
+（gitignored local.properties）· FAIL 0`；资产台账 22/22、`store/screens/`
+56 张 `real-*.png` 全部可解码（含 S13 书架/删除确认四帧与 S11 书签三帧）；
+R1001 官方图标检查 `FAIL=0 WARN=0`；CI 工作流覆盖四门 Gradle 任务、lint、
+Python 工具、清单/资产/IP/泄漏/许可门禁与占位符扫描。
 
 **待机主在 PICO Space Pro 上执行（仓库不代跑 adb、不声称已完成）**：
 真机凝视/捏合与手柄射线手感、SAF 各提供者行为、复杂 PDF 的渲染耗时与
@@ -237,11 +296,16 @@ Vibe Lab 提交。PPTX 导入与字幕网络转写明确延后。
 
 `store/` 遵循矩阵兄弟仓布局：`icon-1024.png/.jpg`、
 `poster-2560x1440.jpg`、`square-poster-1024.jpg`、`detail-1..5.jpg`
-（均 2560×1440）、`screens/`（52 张 `real-*.png` Roborazzi 帧，含 S10
+（均 2560×1440）、`screens/`（56 张 `real-*.png` Roborazzi 帧，含 S10
 白纱成对帧 `real-window-audience-veil-zh.png` /
-`real-audience-veil-risk-zh.png` 与 S11 书签帧
+`real-audience-veil-risk-zh.png`、S11 书签帧
 `real-leaf-bookmark-panel-zh/en.png` /
-`real-window-presenter-bookmarks-zh.png`，+ 4 张 `shell-*.png`）。R1001 三层 1024 PNG + SDF 掩码在
+`real-window-presenter-bookmarks-zh.png`、S13 书架帧
+`real-audience-home-library-zh/en.png` /
+`real-audience-delete-deck-confirm-zh.png` /
+`real-confirm-delete-deck-zh.png`，+ 4 张 `shell-*.png`）。detail-1 源帧
+已切换为 S13 书架首页，detail-2/4 的 W1 帧带顶栏 Home 按钮，detail-3 与
+宽海报的 W2 帧带 S11 书签角标/计数。R1001 三层 1024 PNG + SDF 掩码在
 `app/src/main/res/drawable-nodpi/`（`drawable/` 有字节一致镜像供官方
 检查器扫描），192 px 启动器在 `mipmap-xxxhdpi/`。所有位图由原创 Pillow
 管线生成（Pillow 仅作者期依赖，不进 APK）：
@@ -338,9 +402,26 @@ rows and a count badge, thumbnail tiles draw a 20dp BrandInk bookmark badge
 with a `Bookmarked` semantics suffix, and Esc closes the panel first; new
 pixel-gated frames `real-leaf-bookmark-panel-zh/en.png` and
 `real-window-presenter-bookmarks-zh.png`.
-The remaining P1 features (image import/folders, recent-library home,
-onboarding, subtitle strip) are intentionally hidden in this cut (`C` stays
-`NONE`); PPTX import, 3D explosion, cloud sync and online sharing are out of scope.
+**S13 recent-library home is shipped (2026-12-05)**: the W1 deck chrome has an
+original Home button dispatching `GoHome`, which switches to the HOME shelf
+while preserving the deck session/page/bookmarks/renderer; the key bridge
+gates the four flip routes with `deckActive` (Audience = DECK phase,
+Presenter = deck present, Settings = off) so home keys never turn the
+background deck. The new `RecentDeckShelf` renders full-width glass rows
+(56dp BrandSoft kind tile, semibold name + `{pages} pages · opened {time}`
+meta with pure-JVM relative buckets, independent Trash button with
+`deleteDeckA11y`); Home widens to 1080dp with a "Pick a recent deck to
+continue" title when decks exist. A global Audience confirm host renders the
+shared `ConfirmCard` for both ClearAllData and DeleteDeck (deck name twice,
+cool 10% BrandInk scrim, never black). New pixel-gated frames
+`real-audience-home-library-zh/en.png` (2560×1440),
+`real-audience-delete-deck-confirm-zh.png` and
+`real-confirm-delete-deck-zh.png` (1120×920); detail-1 now leads with the
+library shelf.
+The remaining P1 features (image multi-select/folder-tree import S02,
+three-step onboarding S15, subtitle strip S17) are intentionally hidden in
+this cut (`C` stays `NONE`); PPTX import, 3D explosion, cloud sync and
+online sharing are out of scope.
 
 **Privacy:** the manifest declares zero `<uses-permission>` and no `INTERNET`;
 there is no account, analytics, advertising or crash SDK; all data stays in
@@ -358,16 +439,20 @@ python3 -I tools/check_assets.py
 python3 -I tools/vibelab_check.py .
 ```
 
-Verified on this machine/CI: **258 JVM tests across 49 classes, 0 failures**
-(2026-12-05 S11 increment; P0 baseline 243/46, S10 +5, S11 +7), including Roborazzi
+Verified on this machine/CI: **271 JVM tests across 51 classes, 0 failures**
+(2026-12-05 S13 increment; S11 was 258/49, S13 adds 13 tests and 2 classes:
+6 relative-time buckets, 3 library frames, 2 GoHome controller cases, 1 S13
+wiring guard, 1 DeleteDeck card frame), including Roborazzi
 real-Compose-tree screenshot/pixel gates (the seeded 2700-tick/45-minute
 dual-seed `SoakSimulationTest`, the 11-page real sample-art fixture tests,
-the two S10 blank-veil frames and the three S11 bookmark frames), debug/release/androidTest
-APK tasks, strict spatial-lint (143 files, 0/0), the Vibe Lab checker
-(PASS 25 / WARN 1 for gitignored `local.properties` / FAIL 0), the 22-item
-asset ledger (52 `real-*.png` screen frames) and the official R1001 icon check
+the two S10 blank-veil frames, the three S11 bookmark frames and the four
+S13 library/confirm frames), debug/release/androidTest
+APK tasks, strict spatial-lint (148 files, 0/0), the Vibe Lab checker
+(PASS 25 / WARN 1 for gitignored `local.properties` / FAIL 0 on both the
+starter and vendored checkers), the 22-item
+asset ledger (56 `real-*.png` screen frames) and the official R1001 icon check
 (`FAIL=0 WARN=0`); the release
-APK is ~24.5 MiB, arm64-v8a only, 16 KB-aligned.
+APK is ~24.6 MiB, arm64-v8a only, 16 KB-aligned.
 
 **Not yet verified (honest boundary):** real-headset gaze/pinch and controller
 feel, SAF provider behaviour, real PDF render latency/memory/thermal, and the

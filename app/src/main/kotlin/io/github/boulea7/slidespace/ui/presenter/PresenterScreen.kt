@@ -108,6 +108,10 @@ fun PresenterScreenContent(
                 onBack = {
                     if (bookmarkPanelOpen) bookmarkPanelOpen = false else onBack()
                 },
+                // The presenter window only exists for an open deck session;
+                // after S13 GoHome the W2 window may still show the preserved
+                // session, but its flip routes stay tied to the deck presence.
+                deckActive = { state.deck != null },
             ),
     ) {
         if (state.deck == null) {
