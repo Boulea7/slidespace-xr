@@ -1,0 +1,194 @@
+# 空间课件 SlideSpace — 3 分钟路演套件（ROADSHOW）
+
+> 适用：PICO Space Program 北京决赛路演 / Vibe Lab 评审。所有演示动作都有
+> 已在代码与测试中确认的路径；标注「真机」的环节需机主在 Space Pro 上按
+> `docs/SOAK_CHECKLIST.md` 彩排，未做真机验收前，现场以**蓝牙键盘 + 真实
+> Compose 渲染帧/录屏**兜底，不把 JVM 渲染说成设备截图。
+
+## 1. 三分钟故事板（0:00–3:00 脚本表）
+
+| 时间 | 节拍 | 画面 / 操作 | 口播要点（中文） | 证据 / 兜底 |
+| --- | --- | --- | --- | --- |
+| 0:00–0:20 | 钩子：痛点与一句话 | 展示 `store/poster-2560x1440.jpg` 或真机 W1 首页空态 | 「老师讲 PPT/PDF 课件时，一只手翻页、一只手看备注，投影和讲稿只能来回切。SlideSpace 把课件投在 PICO 空间里：**观众窗**给全场看纯白 16:9 画布，**演讲者窗**只给你看备注、计时和缩略图。」 | `store/detail-1.jpg`；首页空态帧 `real-audience-home-zh.png` |
+| 0:20–0:50 | 打开课件：零权限离线 | 真机/录屏：首页点「打开原创样片《10 分钟学会空间课件》」（或键盘 `Tab`+`Enter`）；展示飞行模式说明 | 「内置 11 页原创双语样片，代码在本机用 PDF 原语生成；也可以用系统文件选择器打开自己的 PDF。导入即复制进私有目录、按 SHA-256 去重。Manifest **零权限、无 INTERNET**，飞行模式走完全流程。」 | `SampleDeckContentTest` 锁 11 页与内容哈希；`ManifestContractTest`；`PRIVACY.md`；`detail-1.jpg` |
+| 0:50–1:30 | W1 观众窗：四通道等价翻页 | W1 画布连翻：键盘 `→/Space` 连翻 5 页、`Home/End` 跳首末；手柄射线点右热区+扳机；（真机）注视热区捏合 | 「翻页有四条等价通道：注视捏合、手柄射线扳机、触屏、物理键盘——它们分发同一个 intent、同一个纯 Kotlin 状态机。连翻 100 页页码单调，W1/W2 永远一致。按钮热区 ≥60dp。」 | `SlideKeyRouterTest`(13)、`SlideControllerTest`(25)、`PointerMathTest`(11)；键位表 `docs/KEY_MAPPING.md`；`detail-2.jpg` |
+| 1:30–2:05 | 激光与聚光：把注意力带到一页 | 切激光工具：键盘按住 `L`+方向键移动（Shift 粗调），或手柄按住扳机拖动；切三色；开聚光（`O`/工具按钮）拖半径 | 「激光三色是品牌青、暖红、琥珀，12dp 柔光晕加 2dp 实芯，松手 3 秒淡出；聚光灯半径 8%–25% 可调，圈外用浅白玻璃压暗——**全程没有黑纱、没有黑边**。这些颜色和 15 个角点帧有像素级测试锁定。」 | `LaserCanvasScreenshotTest`（5 位置×3 色）、`SpotlightCanvasScreenshotTest`（ρ=0.14/0.25）；`detail-4.jpg`；`real-laser-*.png` |
+| 2:05–2:40 | W2 演讲者窗：备注、计时、缩略图 | 按 `P` 开 W2；在备注编辑器输入几行（或展示已保存备注）；指计时卡 00:42/目标 60s；点缩略图第 5 页跳转；演示超时变色帧 | 「按 P 呼出第二窗口：当前页、下一页预览、多行备注（停笔 500ms 自动原子落盘，Ctrl+S 立即存，force-stop 不丢）、单页 dwell 计时，超时变红并显示『已超时 N 秒』加触觉节拍；底部 12 页缩略图条可跳转。关 W2 不影响放映。」 | `PresenterLeafScreenshotTest`、`NotesStoreTest`(7)、`DwellTimerTest`(7)、`TimerCardScreenshotTest`、`detail-3.jpg`；超时帧 `real-leaf-timer-overtime-zh.png` |
+| 2:40–2:55 | 设置与双语 | 开设置（`S` 或齿轮）；语言切 English，两个窗口即时重组；展示零权限/法律行 | 「380dp 设置子窗：中英一键切换、三档字号、高对比玻璃、减少动效、触觉开关、激光色与聚光半径、清除全部数据二次确认；MIT 许可、隐私政策、第三方声明都随包。」 | `I18nParityTest`(3)、`SettingsScreenshotTest`(3)、`LegalAssetsTest`(4)；`detail-5.jpg`（zh/en 成对） |
+| 2:55–3:00 | 收尾：工程证据与诚实边界 | 切到仓库 README/CI 或测试输出 | 「243 个 JVM 测试全绿、45 分钟确定性浸泡双跑哈希一致、spatial-lint 0 错误、Vibe Lab 检查 0 FAIL、R1001 三层图标过官方校验、MIT 开源。真机 30 分钟 soak 清单已备好，由我在 Space Pro 上执行并归档。谢谢。」 | 本文件第 3 节映射；`docs/SOAK_CHECKLIST.md`；`vibelab.yaml` |
+
+## 2. 演示前准备与运行手册
+
+### 2.1 彩排时完成（不上台操作）
+
+1. 真机路线（首选，需机主）：按 `docs/SOAK_CHECKLIST.md` 完成 R1–R6 至少一轮；
+   确认 release/debug APK 可安装（Agent 不执行 adb）；准备飞行模式开关。
+2. 键盘兜底路线（必做）：一台装了 JDK21+Android SDK 的 Mac，仓库已离线构建过；
+   外接蓝牙/USB 键盘；提前跑通 `./gradlew --offline testDebugUnitTest`。
+3. 视觉兜底物料：离线打开 `store/detail-1..5.jpg` 与 `store/poster-2560x1440.jpg`
+   （全部是真实 Compose 内层树渲染合成，非 AI 概念图）；准备
+   `store/screens/real-window-audience-zh.png`、`real-window-presenter-zh.png`、
+   `real-leaf-settings-zh/en.png` 全屏查看。
+4. 若现场有 Space Pro：提前把 W1/W2 摆到舒适位置，确认手柄电量与射线；
+   把系统字号/亮度调好；关闭无关通知。
+
+### 2.2 正式演示主路径（键盘兜底，代码已确认）
+
+1. 启动应用 → W1 首页（空库态有「打开 PDF 课件」深青主按钮与原创样片卡）。
+2. `Tab` 到样片卡 → `Enter` 打开 11 页原创样片（走同一 PDF 渲染管线）。
+3. `→`/`Space` 翻页；`Home`/`End`；按住 `L` + 方向键移动激光，松开；
+   `O` 切换激光工具；在设置里调聚光半径（或用已渲染的聚光帧展示）。
+4. `P` 开 W2 → `Tab` 进备注输入文字 → `Ctrl+S`（看到「已保存 · 时间」）；
+   `T` 暂停计时、`R` 重置；`Tab` 到缩略图条，方向键移焦 + `Enter` 跳转。
+5. `S` 开设置 → `Tab` 到语言 English → `Enter`，观察两窗文案即时变英文；
+   `Esc` 关闭。
+6. 全程可切飞行模式；最后展示仓库与 `PRIVACY.md`。
+
+### 2.3 输入兜底矩阵（与 `docs/KEY_MAPPING.md` 一致）
+
+| 动作 | 凝视/捏合 | 手柄 | 键盘 |
+| --- | --- | --- | --- |
+| 翻页 | 画布左右热区捏合 | 射线点热区/扳机、摇杆 | `←/→`、`PageUp/PageDown`、`Space` |
+| 首/末页 | 控制条首末按钮 | 射线+扳机 | `Home`/`End` |
+| 开关 W2 | W1 顶栏窗口按钮 | 射线+扳机 | `P`（W2 焦点时 `Esc` 关） |
+| 设置/语言 | 齿轮/中-EN 按钮 | 射线+扳机 | `S`；语言 `Tab`+`Enter`；`Esc` |
+| 备注保存 | 编辑器捏合唤起 IME | 射线点编辑器 | 直接输入；`Ctrl/Cmd+S` |
+| 计时 | 计时卡按钮 | 射线+扳机 | `T` 暂停、`R` 重置 |
+| 激光移动 | 注视落点+捏合按住 | 射线瞄准、按住扳机 | 按住 `L` + 方向键（Shift 大步） |
+| 聚光 | 工具按钮+注视移动 | 射线移动；设置滑块 | `O` 切换；方向键移动 |
+
+## 3. 官方评分项 → 代码证据映射（只列已存在的东西）
+
+评分口径：创新 25 / 界面视觉 15 / 交互体验 15（多窗口是基本要求）/
+功能设计 25 / 完成度 10 / 路演 10；准入门槛为连续 30 分钟无崩溃/卡死/数据丢失。
+
+| 评分项 | SlideSpace 的真实证据（文件 / 测试 / 物料） | 现场展示点 |
+| --- | --- | --- |
+| **创新（25）** | ① 「双窗分工」的空间演讲闭环：W1 观众 16:9 白画布与 W2 演讲台同状态流（`ui/SlideRoot.kt`、`ui/presenter/PresenterScreen.kt`），不是把手机 PDF 投屏。② 四通道等价意图架构：纯 Kotlin `SlideController` + 封闭 intent，凝视/手柄/键盘/指针同路（`app/input/SlideKeyRouter.kt`、`ui/audience/ControllerRayMapping.kt`、`domain/PointerMath.kt`）。③ 激光/聚光空间注意力工具：三色像素门 + EvenOdd 浅白玻璃聚光（`LaserCanvas.kt`、`SpotlightCanvas.kt`）。④ 零权限全离线 + SHA-256 私有库 + 原子 JSON 损坏恢复。⑤ 确定性 45 分钟双种子浸泡（`SoakSimulationTest`）。 | 节拍 1–4；尤其双窗同页同步、激光落点、键盘兜底 |
+| **界面视觉（15）** | 纯白液态玻璃令牌体系 `tokens/SlideTokens.kt`（Paper1 `#F8FCFC`、品牌深青墨 `#0B534D` 白字主按钮、浅 hairline 分隔、半透白玻璃）；`slideGlassSurface`/`slideHitTarget` 统一材质与 ≥60dp 目标；原创 `SlideIcons` ImageVector；R1001 三层立体图标过官方 `make_icon --check` FAIL=0；5 张 2560×1440 详情图与海报全部由真实 Roborazzi 帧合成、逐张人工读图无裁切/黑边；截图近黑像素门 <1%。 | 真机/帧的白玻璃质感、无黑边；`store/detail-1..5.jpg`；图标 |
+| **交互体验（15）** | 至少两个窗口（W1+W2）加 380dp 设置子窗；每动作键盘/手柄兜底（`KEY_MAPPING.md` + `SlideKeyRouterTest` 覆盖重复事件/文本焦点让位/P1 键不消费）；手柄射线逆映射有 `ControllerRayMappingTest`；四档触觉 cue 且可关、静默降级（`SlideSpatialHapticsTest`、`HapticPortTest`）；三档字号、高对比玻璃、减少动效；双语即时切换不重建 Activity。 | 节拍 2–5 的键盘全流程；手柄/凝视真机环节（若已彩排） |
+| **功能设计（25）** | P0 十二项全交付：PDF SAF/分享导入与哈希去重（`DeckImporterTest` 9 例）、W1 翻页/热区/续播卡、W2 备注防抖落盘（`.bak`/`.corrupt`）、dwell 计时与超时、激光/聚光、缩略图跳转与 48/16MB 字节缓存（`PageCacheTest`、`RenderWidthPolicyTest`）、续播、设置全项、zh/en parity、11 页原创样片。错误分级内联（损坏 PDF/单页失败/存储不可写）不崩。 | 节拍 2、4、5；可应要求跑测试或看代码 |
+| **完成度（10）** | 本机复跑 `testDebugUnitTest assembleRelease`：243 JVM 测试 0 失败；CI 四 Gradle 任务 + spatial-lint（139 文件 0/0）+ Python 工具 53 测试 + vibelab checker（PASS 25/WARN 1/FAIL 0）+ 资产台账 22/22 + IP/泄漏/许可门禁；APK 24.6MiB、arm64-v8a、16KB 对齐、zipalign 通过；MIT LICENSE、`THIRD_PARTY_NOTICES.md`、`PRIVACY.md`（zh+en）、应用内法律三件套齐全。诚实列出真机 soak/PPTX/P1 未完成项。 | 展示测试数与 CI；主动说明验证边界 |
+| **路演（10）** | 本套件：3 分钟脚本表（第 1 节）、准备与运行手册（第 2 节）、评分映射（本节）、10 问 10 答（第 4 节）、现场可展示清单（第 5 节）；README 中英双语含构建/测试/验证状态；`docs/SOAK_CHECKLIST.md` 含 30 分钟协议与风险→代码表。 | 按表走场；兜底路径提前彩排 |
+
+## 4. 十个评委问题与诚实回答
+
+**Q1：商店截图是真机拍的吗？应用在 Space Pro 上跑过吗？**
+商店 `store/screens/real-*.png` 是 Roborazzi + Robolectric 在 JVM 上渲染的
+**真实 Compose 界面树**，喂的是生产控制器状态与确定性样例数据，不是手绘
+mock；`store/detail-*.jpg` 是把这些真实帧用 Pillow 加标题/卡片合成的。
+工程是完整 Kotlin + PICO Spatial SDK 6.3.4，`assembleRelease` 可构建、
+APK 已过对齐与 16KB 检查。但截至本次交付，真机佩戴、凝视/捏合手感与
+30 分钟 soak 由机主按 `docs/SOAK_CHECKLIST.md` 执行，仓库里没有真机报告，
+我们不把 JVM 验证说成真机验证。
+
+**Q2：为什么是 PDF 课件，不支持 PPTX？**
+这是刻意的切片取舍：P0 把「PDF 确定性渲染 + 双窗演讲闭环」做深做稳——
+Android 系统 `PdfRenderer` 无需第三方原生库、无许可风险、离线可用；
+PPTX 解析（如 POI-Android）的体积、方法数与保真度未验证，强行塞入会威胁
+30 分钟稳定性门槛。README 明确指引老师用 PowerPoint/WPS/Keynote「导出为
+PDF」后导入；宿主端 LibreOffice 转换列为二期评估，绝不把外部进程捆绑进 APK。
+P1 线的图片多选/文件夹导入（S02）已在 SPEC 排期，P0 包连入口都不注册，
+不留死按钮。
+
+**Q3：多窗口怎么保证两个窗口状态一致？会不会关了演讲窗就退出？**
+三个表面（W1、W2、设置子窗）collect 同一个进程级 `SlideController` 的
+单一 `StateFlow`，所有操作走封闭 `SlideIntent` 经纯 `reduce` 产生新状态；
+W2 的当前页、备注、计时、缩略条与 W1 画布在同一次重组里更新。关闭 W2
+只把 `presenterOpen` 置 false，控制器、PDF 单线程渲染器、位图缓存与 W1
+全部存活；`P` 反复开关 30 次的窗口/Activity 数恒定是真机 R4 检查项，
+JVM 侧有 `SoakSimulationTest` 的 ≥30 次 W2 周期断言。
+
+**Q4：零权限、无 INTERNET 是真的吗？PDF 从哪来？**
+`AndroidManifest.xml` 没有任何 `<uses-permission>`（有一个
+`uses-feature vr.headtracking required=false`，不是权限），合并清单无
+`INTERNET`；`ManifestContractTest` 源码级锁定。PDF 经系统 SAF 选择器或
+VIEW/SEND 分享获得**一次性/系统中介**的只读访问，导入时立即复制到
+`filesDir/slidespace/decks/<sha256>.pdf`，之后不再访问原 URI；重复导入同字节
+命中同一副本。应用没有网络代码、账号、统计或崩溃 SDK，隐私口径在
+`PRIVACY.md`（中英）与应用内隐私资产中一致，`LegalAssetsTest` 锁定发布者、
+Issues/隐私 URL 与 `INTERNET` 声明。
+
+**Q5：激光和聚光灯在空间里怎么定位？为什么不用黑色遮罩？**
+手柄射线经 `ControllerRayMapping` 把槽位像素用 `LayoutCoordinates` 逆映射到
+画布归一化坐标；纯数学 `PointerMath` 处理射线求交与四角/中心/越界。
+激光是三色矢量 Canvas（颜色值与 `SlideTokens` 一致，15 个角点×三色帧做
+像素断言）；聚光灯用 EvenOdd 路径挖空圆，圈外叠 alpha 受控的浅白玻璃
+（`#F4F6FA` 系）压暗，而不是黑色半透明层——视觉规则要求纯白液态玻璃、
+无黑边、有打光，截图像素门断言近黑占比 <1%、全帧无纯黑通道。
+
+**Q6：备注和数据会不会丢？崩溃了怎么办？**
+备注停笔 500ms 防抖写原子 JSON（临时文件 + fsync + rename），Ctrl+S 与
+`onStop` 立即 flush，并保留 `.bak`；主文件损坏自动从备份恢复并在状态条
+告知，主备都坏则隔离为 `.corrupt-<epoch>` 并以空数据启动，不崩溃。
+`NotesStoreTest`/`JsonAtomicStoreTest` 覆盖这些路径；`SoakSimulationTest`
+在 15/30/40 分钟做三次 force-stop 重建、一次主文件截断与一次双坏演练，
+双跑动作日志哈希一致。
+
+**Q7：45 分钟模拟浸泡和官方要求的 30 分钟真机 soak 是什么关系？**
+`SoakSimulationTest` 是 JVM 上的确定性前置门禁：2700 个 1 秒 tick、双种子、
+生产控制器+真实存储+确定性导入夹具，覆盖翻页/指针/备注/书签/窗口开关/语言
+切换/损坏恢复/缓存预算，双跑哈希一致。它不能替代头显实测：真机的渲染耗时、
+PSS/热/帧率、fd 泄漏、SAF 与空间容器行为需要按 `docs/SOAK_CHECKLIST.md`
+的 R1–R6 六轮循环在 Space Pro 上采样 30 分钟，判据是 0 崩溃/0 ANR/无卡死、
+PSS 稳态增长 <20%、热不节流、fd 回到基线；报告脱敏后存入 `docs/`。
+我们如实把真机项列为待执行。
+
+**Q8：双语是怎么做的？切换会重启应用吗？**
+所有用户可见字符串在 `res/values/strings.xml`（英文默认）与
+`res/values-zh-rCN/strings.xml`（简体中文）及 `values-en` 键表中，经
+`SlideI18n` StateFlow 提供 `SlideCopy`；`I18nParityTest` 锁定 zh/en 键集合
+与 `{n}`/`{s}` 占位符一致，另有源码守卫要求 main 源码无中文字面量
+（中文都在键表）。设置切换只更新语言状态并重组两个窗口与法律页，
+Activity `configChanges` 覆盖密度/布局等，不重建；双语 Roborazzi 帧成对。
+
+**Q9：图标和商店素材是现成模板/第三方美术吗？**
+全部原创：R1001 三层图标与 1024 商店图标由 `tools/make_app_icons.py` 用
+Pillow 矢量原语绘制（白→冷灰渐变底、品牌青光池、纯白玻璃 16:9 卡、
+青色激光点+双翻页箭头+聚光环），前标对卡片四边留白 ≥12%，官方
+`make_icon.py --check` 输出 FAIL=0 WARN=0；五张详情图与海报由
+`tools/make_store_assets.py` 把自有 Roborazzi 帧 contain-fit 进玻璃画框并
+排版，CJK 换行做避头尾；`check_assets.py` 维护 22 项物料与
+`ASSET_CREDITS.md` 的一一台账。无第三方图标包、字体打包或竞品素材。
+
+**Q10：项目的工程质量和后续计划？**
+46 个测试类 243 个 JVM 测试全绿，CI 跑测试/三个 APK 任务/spatial-lint/
+Python 工具/清单与资产门禁/IP 与泄漏扫描；提交均为无尾注 conventional
+commits。后续 P1 六项（图片文件夹导入、白纱、书签、最近库、三步引导、
+字幕）已在 SPEC 排到 2027-02-01 全量线，每项都要过同一套测试与 soak 门禁；
+PPTX 转换、3D 爆炸、云同步继续明确不做或仅评估。仓库地址
+`https://github.com/Boulea7/slidespace-xr`，欢迎 Issues。
+
+## 5. 现场可展示清单（things to show live）
+
+**真机/交互（彩排后）**
+
+- [ ] 飞行模式下冷启动 → 首页空态与原创样片卡（`real-audience-home-zh.png` 同态）。
+- [ ] SAF 选择一个真实 PDF（含一份竖版 A4）导入，观察复制与「第 N/总页」。
+- [ ] W1 四通道翻页各 30 页：凝视捏合 / 手柄射线摇杆 / 键盘；连翻 100 页。
+- [ ] 激光三色切换、按住点亮、松手淡出；聚光半径滑块 8%→25%。
+- [ ] `P` 开 W2：备注输入与 Ctrl+S「已保存」、计时暂停/重置、超时变色、
+      缩略图跳转；W2 开关 30 次窗口数恒定。
+- [ ] 设置切 English 即时双语；字号三档；触觉开关。
+- [ ] 设置 → 清除全部数据 → 二次确认 → 空库重建。
+
+**无需头显即可展示（仓库内证据）**
+
+- [ ] `store/poster-2560x1440.jpg`、`store/square-poster-1024.jpg`、
+      `store/icon-1024.png`、`store/detail-1.jpg` … `detail-5.jpg`（逐张可读）。
+- [ ] `store/screens/`：`real-window-audience-zh/en.png`、
+      `real-window-presenter-zh.png`、`real-leaf-settings-zh/en.png`、
+      `real-audience-home-zh.png`（空态）、`real-audience-import-zh.png`、
+      `real-notes-empty-zh.png`、`real-legal-privacy-zh.png`（完整长帧）、
+      `real-laser-center-red.png` 等 15 帧、`real-spotlight-r014/r025.png`。
+- [ ] 现场复跑（约分钟级，离线）：
+      `./gradlew --offline testDebugUnitTest`（243 测试）、
+      `python3 -I tools/vibelab_check.py .`（FAIL 0；官方 starter 检查器同结果）、
+      `node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .`。
+- [ ] `docs/SPEC.md`（实际交付规格）、`docs/SOAK_CHECKLIST.md`（30 分钟协议 +
+      风险→代码表）、`PRIVACY.md`（中英）、`THIRD_PARTY_NOTICES.md`、
+      `ASSET_CREDITS.md`、`vibelab.yaml`。
+
+**路演叙事红线**：不展示未录制的「真机视频」冒充实拍；不声称 PPTX 已支持；
+不勾选 hand/eye tracking 特性；不把 JVM 截图称为设备截图；真机 soak 数据
+未产生前只展示 `SoakSimulationTest` 与清单。
