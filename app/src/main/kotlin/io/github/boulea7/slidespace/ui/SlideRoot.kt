@@ -1,5 +1,8 @@
 package io.github.boulea7.slidespace.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +19,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -37,14 +42,21 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.foundation.dsl.WorldScale
 import com.pico.spatial.ui.platform.LocalControllerHapticConfiguration
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
+import io.github.boulea7.slidespace.app.SlideIntent
+import io.github.boulea7.slidespace.app.SlideState
 import io.github.boulea7.slidespace.i18n.SlideCopy
 import io.github.boulea7.slidespace.i18n.ZhCopy
+import io.github.boulea7.slidespace.platform.LocalSlidePdfPicker
 import io.github.boulea7.slidespace.platform.SlideAppSingleton
+import io.github.boulea7.slidespace.platform.SlidePdfPicker
 import io.github.boulea7.slidespace.spatial.ZeroHoverBuzzHapticConfiguration
 import io.github.boulea7.slidespace.tokens.SlideTokens
 import io.github.boulea7.slidespace.tokens.slideGlassSurface
 import io.github.boulea7.slidespace.tokens.slideHitTarget
+import io.github.boulea7.slidespace.ui.audience.AudienceScreenContent
+import io.github.boulea7.slidespace.ui.audience.EmptyPageImageProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -73,15 +85,15 @@ fun SlideTextDensity(fontScale: Float, content: @Composable () -> Unit) {
     }
 }
 
-/** Collects the current bilingual copy from the process container (ZH default). */
-@Composable
-private fun rememberSlideCopy(): SlideCopy {
-    val i18n = SlideAppSingleton.container?.i18n
-    val fallback = remember { MutableStateFlow<SlideCopy>(ZhCopy) }
-    val flow = i18n?.copyFlow ?: fallback
-    val copy by flow.collectAsState()
-    return copy
-}
+/** Resolve the SAF picker from the Composition context (the SlideActivity). */
+private fun resolveSlidePicker(context: Context): SlidePdfPicker? =
+    generateSequence(context) { current -> (current as? ContextWrapper)?.baseContext }
+        .firstOrNull { it is SlidePdfPicker } as? SlidePdfPicker
+
+/** Walk a ContextWrapper chain to the hosting Activity (for unhandled Esc finish). */
+private fun Context.findActivity(): Activity? =
+    generateSequence(this) { current -> (current as? ContextWrapper)?.baseContext }
+        .firstOrNull { it is Activity } as? Activity
 
 /**
  * Static 60dp glass chip used by the WP1 shell placeholders. It is a visual
@@ -486,13 +498,57 @@ fun PresenterShellPlaceholder(copy: SlideCopy = ZhCopy) {
  * is added by the settings package (S14).
  */
 fun slideSpaceApp(scope: SpatialAppScope) = with(scope) {
+    val appContainer = SlideAppSingleton.container
+    val controller = appContainer?.controller
+
     DefaultWindowContainer {
         PicoTheme {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalControllerHapticConfiguration provides ZeroHoverBuzzHapticConfiguration,
             ) {
-                SlideTextDensity(1f) {
-                    AudienceShellPlaceholder(copy = rememberSlideCopy())
+                val stateFlow = controller?.state ?: remember { MutableStateFlow(SlideState()) }
+                val state by stateFlow.collectAsState()
+                val copyFlow = appContainer?.i18n?.copyFlow
+                    ?: remember { MutableStateFlow<SlideCopy>(ZhCopy) }
+                val copy by copyFlow.collectAsState()
+                // The controller is the source of truth for language; sync the
+                // bilingual holder so every collected copy swaps instantly.
+                LaunchedEffect(state.language) {
+                    appContainer?.i18n?.setLanguage(state.language)
+                }
+                SlideTextDensity(state.settings.textScale) {
+                    val navigator = LocalSpatialNavigator.current
+                    val context = LocalContext.current
+                    val picker = LocalSlidePdfPicker.current ?: resolveSlidePicker(context)
+                    val imageProvider = appContainer?.imageProvider ?: EmptyPageImageProvider
+                    val storageFlow = appContainer?.storageError
+                        ?: remember { MutableStateFlow(false) }
+                    val storageError by storageFlow.collectAsState()
+                    AudienceScreenContent(
+                        state = state,
+                        copy = copy,
+                        onDispatch = { intent -> controller?.dispatch(intent) },
+                        picker = picker,
+                        imageProvider = imageProvider,
+                        onTogglePresenter = {
+                            if (state.presenterOpen) {
+                                WindowLauncher.closePresenterWindow(navigator)
+                                controller?.dispatch(SlideIntent.SetPresenterOpen(false))
+                            } else {
+                                WindowLauncher.openPresenterWindow(navigator)
+                                controller?.dispatch(SlideIntent.SetPresenterOpen(true))
+                            }
+                        },
+                        onOpenSettings = {
+                            controller?.dispatch(SlideIntent.SetSettingsOpen(true))
+                        },
+                        onBack = {
+                            val handled = controller?.handleBack() ?: false
+                            if (!handled) context.findActivity()?.finish()
+                        },
+                        storageError = storageError,
+                        onRetryStorage = { appContainer?.retryStorage() },
+                    )
                 }
             }
         }
@@ -510,8 +566,13 @@ fun slideSpaceApp(scope: SpatialAppScope) = with(scope) {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalControllerHapticConfiguration provides ZeroHoverBuzzHapticConfiguration,
             ) {
+                // WP7 keeps the WP1 presenter shell placeholder; WP8 replaces it
+                // with PresenterScreenContent collecting the same controller state.
+                val presenterCopyFlow = appContainer?.i18n?.copyFlow
+                    ?: remember { MutableStateFlow<SlideCopy>(ZhCopy) }
+                val presenterCopy by presenterCopyFlow.collectAsState()
                 SlideTextDensity(1f) {
-                    PresenterShellPlaceholder(copy = rememberSlideCopy())
+                    PresenterShellPlaceholder(copy = presenterCopy)
                 }
             }
         }

@@ -3,6 +3,11 @@ package io.github.boulea7.slidespace.platform
 import android.content.Context
 import io.github.boulea7.slidespace.app.SlideController
 import io.github.boulea7.slidespace.i18n.SlideI18n
+import io.github.boulea7.slidespace.ui.audience.PageImageProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
 
 /**
  * Priority back dispatcher implemented by the SlideController
@@ -42,6 +47,37 @@ class SlideAppContainer(appContext: Context) {
     @Volatile
     var controller: SlideController? = null
         internal set
+
+    /**
+     * WP7 page-image token resolver backed by the WP6 renderer/caches; attached
+     * by [assembleProduction]. The W1/W2 inner trees consume it through
+     * [io.github.boulea7.slidespace.ui.audience.PageImageProvider].
+     */
+    @Volatile
+    var imageProvider: PageImageProvider? = null
+        internal set
+
+    private val _storageError = MutableStateFlow(false)
+
+    /** True when the private data directory failed the bootstrap writability probe. */
+    val storageError: StateFlow<Boolean> = _storageError.asStateFlow()
+
+    /**
+     * Retry the data-layout probe after the user frees space / fixes storage.
+     * On success the error card dismisses; the already-assembled controller's
+     * stores write lazily and do not need reconstruction.
+     */
+    fun retryStorage() {
+        val rootDir = File(appContext.filesDir, AppBootstrap.DATA_DIR_NAME)
+        if (AppBootstrap.ensureDataLayout(rootDir).isSuccess) {
+            _storageError.value = false
+            controller?.bootstrap()
+        }
+    }
+
+    internal fun setStorageError(value: Boolean) {
+        _storageError.value = value
+    }
 
     /**
      * Lifecycle flush hook (Activity onStop / onDestroy). The attached

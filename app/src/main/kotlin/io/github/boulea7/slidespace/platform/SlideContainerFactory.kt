@@ -18,6 +18,7 @@ import io.github.boulea7.slidespace.import.DeckImportPort
 import io.github.boulea7.slidespace.render.PageCache
 import io.github.boulea7.slidespace.render.PdfDeckRenderer
 import io.github.boulea7.slidespace.sample.SampleDeckInstaller
+import io.github.boulea7.slidespace.ui.audience.RendererPageImageProvider
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -44,11 +45,14 @@ import java.util.concurrent.Executors
  */
 fun SlideAppContainer.assembleProduction() {
     val context = appContext
-    val rootDir = File(context.filesDir, DATA_DIR_NAME)
+    val rootDir = File(context.filesDir, AppBootstrap.DATA_DIR_NAME)
 
     val clock = PlatformClock()
     val json = JsonAtomicStore(rootDir, clock)
-    json.ensureLayout()
+    // WP7 storage contract: probe the data root; on failure surface the
+    // full-screen retry card instead of crashing later on a write.
+    val layoutOk = AppBootstrap.ensureDataLayout(rootDir).isSuccess
+    setStorageError(!layoutOk)
 
     // Separate serial IO queue for copy / JSON / sample generation.
     val ioExecutor: Executor = Executors.newSingleThreadExecutor { runnable ->
@@ -78,6 +82,9 @@ fun SlideAppContainer.assembleProduction() {
         cache = pageCache,
         mainExecutor = mainExecutor,
     )
+    // WP7/WP8 PageImage resolves cache tokens to ImageBitmaps with ref-counted
+    // in-use/release lifecycle shared by W1 and W2.
+    this.imageProvider = RendererPageImageProvider(renderer)
 
     // WP5 import pipeline: DeckImporter with production SAF permission and the
     // WP6 renderer as the serial PdfPageCounter.
@@ -122,5 +129,4 @@ fun SlideAppContainer.assembleProduction() {
     controller.bootstrap()
 }
 
-private const val DATA_DIR_NAME: String = "slidespace"
 private const val IO_THREAD_NAME: String = "slidespace-io"

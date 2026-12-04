@@ -73,6 +73,9 @@ object SlideTokens {
     /** Canvas side flip hot zones occupy 12% of the canvas width each. */
     val FlipHotZoneFraction: Float = 0.12f
 
+    /** Central pointer-overlay slot (WP9 laser/spotlight canvas) occupies 76%. */
+    val PointerOverlayFraction: Float = 0.76f
+
     // ------------------------------------------------------------------
     // Corner radii and rim
     // ------------------------------------------------------------------

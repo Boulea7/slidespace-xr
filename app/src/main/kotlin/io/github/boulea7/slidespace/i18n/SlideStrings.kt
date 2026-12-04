@@ -12,13 +12,19 @@ enum class AppLanguage { ZH, EN }
 /**
  * Frozen bilingual copy contract.
  *
- * WP1 shipped the window-shell skeleton keys; WP5 (import pipeline) adds the
- * PDF picker / copy progress / failure / import-report keys with `{done}` /
- * `{total}` / `{ok}` / `{bad}` single-brace placeholders that the UI formats
- * at use site (the table itself never contains double-brace tokens).
+ * WP1 shipped the window-shell skeleton keys; WP5 adds the PDF picker / copy
+ * progress / failure / import-report keys with `{done}` / `{total}` / `{ok}` /
+ * `{bad}` single-brace placeholders; WP7 adds the W1 audience / home / canvas /
+ * controls / resume / error keys with `{n}` / `{N}` placeholders. WP8 extends
+ * the table to the full P0 presenter / settings / legal surface and
+ * [io.github.boulea7.slidespace.i18n.I18nParityTest] locks key + placeholder
+ * parity and the no-CJK-literal source scan.
  *
  * Every user-visible string in main Kotlin must come from this table; the
  * SlideStringsSkeletonTest locks the exact key set and zh/en parity.
+ *
+ * Placeholders are single-brace tokens (`{n}`, `{N}`, `{done}` …); the table
+ * itself never contains double-brace tokens.
  */
 interface SlideCopy {
     val appName: String
@@ -49,6 +55,50 @@ interface SlideCopy {
     val importReportClose: String
     /** Partial-import summary template; placeholders {ok} and {bad}. */
     val importPartial: String
+
+    // ---- WP7: W1 Home / Audience canvas / controls / resume / errors ----
+    /** Home empty-state title before any deck exists. */
+    val homeEmptyTitle: String
+    /** Large original-sample CTA card label. */
+    val homeOpenSample: String
+    /** ImportBar label while the code-generated sample PDF is being built. */
+    val samplePreparing: String
+    /** One-line dismissible gaze/keyboard guide bar. */
+    val guideBar: String
+    /** Guide bar dismiss action. */
+    val guideDismiss: String
+    /** Top-bar / launcher label for the W2 presenter window. */
+    val navPresenterWindow: String
+    /** Language switch button label: the target language name in the table. */
+    val languageSwitchTargetEn: String
+    /** Language switch button label: the target language name in the table. */
+    val languageSwitchTargetZh: String
+    /** Page indicator template; placeholders {n} (1-based) and {N} (total). */
+    val pageIndicator: String
+    val prevPage: String
+    val nextPage: String
+    val firstPage: String
+    val lastPage: String
+    val laserTool: String
+    val spotlightTool: String
+    /** Accessibility action label for the left canvas flip hot zone. */
+    val canvasPrevA11y: String
+    /** Accessibility action label for the right canvas flip hot zone. */
+    val canvasNextA11y: String
+    /** Resume prompt template; placeholder {n} (1-based page). */
+    val resumePrompt: String
+    val resumeConfirm: String
+    val resumeFromStart: String
+    /** Per-page render failure placeholder/banner template; placeholder {n}. */
+    val pageRenderFailed: String
+    /** Full-screen storage-unwritable error card + retry. */
+    val storageUnwritable: String
+    /** Banner when corrupt notes JSON was recovered from the .bak backup. */
+    val notesCorruptRecovered: String
+    /** Banner for an unexpected import exception (controller key import_failed). */
+    val importFailed: String
+    /** Banner when a library hash no longer resolves (controller key deck_not_found). */
+    val deckNotFound: String
 }
 
 /** Simplified Chinese copy (default locale). */
@@ -79,6 +129,39 @@ object ZhCopy : SlideCopy {
     override val importReportClose: String = "关闭"
     override val importPartial: String =
         "已导入 {ok} 页，{bad} 个文件无法读取，可查看导入报告"
+
+    // WP7 W1 table (zh-CN).
+    override val homeEmptyTitle: String =
+        "还没有课件，打开第一个 PDF 或试试原创样片"
+    override val homeOpenSample: String =
+        "打开原创样片《10 分钟学会空间课件》"
+    override val samplePreparing: String = "正在生成原创样片…"
+    override val guideBar: String =
+        "注视按钮会高亮，捏合或按 ←/→ 翻页；按 P 打开演讲者窗"
+    override val guideDismiss: String = "知道了"
+    override val navPresenterWindow: String = "演讲者窗"
+    override val languageSwitchTargetEn: String = "English"
+    override val languageSwitchTargetZh: String = "中文"
+    override val pageIndicator: String = "第 {n}/{N} 页"
+    override val prevPage: String = "上一页"
+    override val nextPage: String = "下一页"
+    override val firstPage: String = "首页"
+    override val lastPage: String = "末页"
+    override val laserTool: String = "激光笔"
+    override val spotlightTool: String = "聚光灯"
+    override val canvasPrevA11y: String = "画布左侧：上一页热区"
+    override val canvasNextA11y: String = "画布右侧：下一页热区"
+    override val resumePrompt: String = "回到第 {n} 页？"
+    override val resumeConfirm: String = "恢复"
+    override val resumeFromStart: String = "从头开始"
+    override val pageRenderFailed: String =
+        "第 {n} 页渲染失败，已显示占位页，可翻到其他页或重新导入"
+    override val storageUnwritable: String =
+        "无法写入应用数据目录，请检查存储空间后重试"
+    override val notesCorruptRecovered: String =
+        "备注数据损坏，已从备份恢复"
+    override val importFailed: String = "导入失败，请检查文件后重试"
+    override val deckNotFound: String = "未找到这个课件，可能已被清除"
 }
 
 /** English copy (parity with [ZhCopy] key set). */
@@ -109,6 +192,39 @@ object EnCopy : SlideCopy {
     override val importReportClose: String = "Close"
     override val importPartial: String =
         "Imported {ok} pages; {bad} files unreadable — import report available"
+
+    // WP7 W1 table (English parity; placeholder sets match ZhCopy).
+    override val homeEmptyTitle: String =
+        "No decks yet — open a PDF or try the sample deck"
+    override val homeOpenSample: String =
+        "Open the original sample “10-Minute Spatial Slides”"
+    override val samplePreparing: String = "Preparing the original sample deck…"
+    override val guideBar: String =
+        "Gaze highlights buttons; pinch or press ←/→ to turn pages; press P for the presenter window"
+    override val guideDismiss: String = "Got it"
+    override val navPresenterWindow: String = "Presenter window"
+    override val languageSwitchTargetEn: String = "English"
+    override val languageSwitchTargetZh: String = "Chinese"
+    override val pageIndicator: String = "Page {n}/{N}"
+    override val prevPage: String = "Previous"
+    override val nextPage: String = "Next"
+    override val firstPage: String = "First"
+    override val lastPage: String = "Last"
+    override val laserTool: String = "Laser pointer"
+    override val spotlightTool: String = "Spotlight"
+    override val canvasPrevA11y: String = "Canvas left: previous-page area"
+    override val canvasNextA11y: String = "Canvas right: next-page area"
+    override val resumePrompt: String = "Resume at page {n}?"
+    override val resumeConfirm: String = "Resume"
+    override val resumeFromStart: String = "Start from beginning"
+    override val pageRenderFailed: String =
+        "Page {n} failed to render; a placeholder is shown — turn to another page or re-import"
+    override val storageUnwritable: String =
+        "Cannot write to the app data directory; check free space and retry"
+    override val notesCorruptRecovered: String =
+        "Notes data was corrupt; restored from backup"
+    override val importFailed: String = "Import failed; check the file and try again"
+    override val deckNotFound: String = "This deck was not found; it may have been removed"
 }
 
 /**
@@ -136,4 +252,26 @@ class SlideI18n(
             AppLanguage.EN -> EnCopy
         }
     }
+}
+
+/**
+ * Formats a single-brace template (`第 {n}/{N} 页`) with [params]. Unknown
+ * placeholders are left intact so a missing argument is visible in tests
+ * rather than silently producing blank text.
+ */
+object CopyFormat {
+    private val PLACEHOLDER = Regex("""\{([a-zA-Z0-9_]+)\}""")
+
+    fun format(template: String, params: Map<String, Any?> = emptyMap()): String =
+        PLACEHOLDER.replace(template) { match ->
+            val key = match.groupValues[1]
+            params[key]?.toString() ?: match.value
+        }
+
+    fun format(template: String, vararg params: Pair<String, Any?>): String =
+        format(template, params.toMap())
+
+    /** Placeholder names declared by a template (parity tests use this). */
+    fun placeholderNames(template: String): Set<String> =
+        PLACEHOLDER.findAll(template).map { it.groupValues[1] }.toSet()
 }
