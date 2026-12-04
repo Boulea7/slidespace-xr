@@ -36,6 +36,13 @@ class SlideStringsSkeletonTest {
         "loading",
         "shellAudienceHint",
         "shellPresenterHint",
+        // WP5 import table.
+        "openPdf",
+        "importProgress",
+        "pdfOpenFailed",
+        "importReportTitle",
+        "importReportClose",
+        "importPartial",
     )
 
     @Test
@@ -78,8 +85,49 @@ class SlideStringsSkeletonTest {
             EnCopy.languageSwitchToZh, EnCopy.languageSwitchToEn, EnCopy.statusReady,
             EnCopy.confirm, EnCopy.cancel, EnCopy.close, EnCopy.retry, EnCopy.loading,
             EnCopy.shellAudienceHint, EnCopy.shellPresenterHint,
+            EnCopy.openPdf, EnCopy.importProgress, EnCopy.pdfOpenFailed,
+            EnCopy.importReportTitle, EnCopy.importReportClose, EnCopy.importPartial,
         ).forEach { value ->
             assertFalse("English copy must be ASCII/Latin: $value", cjk.containsMatchIn(value))
+        }
+    }
+
+    @Test
+    fun wp5ImportKeysShipExactBilingualCopyAndMatchingPlaceholders() {
+        // Exact frozen WP5 copy (task card contract).
+        assertEquals("打开 PDF 课件", ZhCopy.openPdf)
+        assertEquals("Open PDF deck", EnCopy.openPdf)
+        assertEquals("正在复制课件 {done}/{total}…", ZhCopy.importProgress)
+        assertEquals("Copying deck {done}/{total}…", EnCopy.importProgress)
+        assertEquals(
+            "无法打开这个 PDF，文件可能已损坏或受密码保护；请重新导出为普通 PDF 后重试",
+            ZhCopy.pdfOpenFailed,
+        )
+        assertEquals(
+            "Cannot open this PDF; it may be corrupt or encrypted. Re-export it as a standard PDF and try again",
+            EnCopy.pdfOpenFailed,
+        )
+        assertEquals("导入报告", ZhCopy.importReportTitle)
+        assertEquals("Import report", EnCopy.importReportTitle)
+        assertEquals("关闭", ZhCopy.importReportClose)
+        assertEquals("Close", EnCopy.importReportClose)
+        assertEquals("已导入 {ok} 页，{bad} 个文件无法读取，可查看导入报告", ZhCopy.importPartial)
+        assertEquals(
+            "Imported {ok} pages; {bad} files unreadable — import report available",
+            EnCopy.importPartial,
+        )
+
+        // Placeholder sets must match across locales for every templated key.
+        val placeholder = Regex("""\{([a-zA-Z0-9_]+)\}""")
+        listOf(
+            ZhCopy.importProgress to EnCopy.importProgress,
+            ZhCopy.importPartial to EnCopy.importPartial,
+        ).forEach { (zh, en) ->
+            assertEquals(
+                "placeholder parity for $zh",
+                placeholder.findAll(zh).map { it.groupValues[1] }.toSet(),
+                placeholder.findAll(en).map { it.groupValues[1] }.toSet(),
+            )
         }
     }
 

@@ -1,13 +1,14 @@
 package io.github.boulea7.slidespace.platform
 
 import android.content.Context
+import io.github.boulea7.slidespace.app.SlideController
 import io.github.boulea7.slidespace.i18n.SlideI18n
 
 /**
- * Priority back dispatcher implemented by the future SlideController
- * (confirm cards -> panels -> settings subwindow -> presenter window -> root).
- * Returns true when the back action was consumed; the Activity then finishes
- * only when nothing handled it.
+ * Priority back dispatcher implemented by the SlideController
+ * (confirm cards -> resume prompt -> settings subwindow -> presenter window
+ * -> audience root). Returns true when the back action was consumed; the
+ * Activity then finishes only when nothing handled it.
  */
 interface SlideBackHandler {
     fun handleBack(): Boolean
@@ -19,10 +20,11 @@ interface SlideBackHandler {
  * and shared by the Audience window, the Presenter window and the Settings
  * subwindow.
  *
- * WP1 holds the Android context and the bilingual [i18n] holder. The single
- * SlideController (with stores / renderer / timer) is assembled in later work
- * packages and attached as [controller]; until then it is null and [flush] is
- * a no-op.
+ * WP1 holds the Android context and the bilingual [i18n] holder. WP5 adds the
+ * SAF/Intent ingress routing against [controller]; WP6 performs the real
+ * assembly (stores + DeckImporter + PdfDeckRenderer + debouncer + executors)
+ * and attaches the unique production [SlideController]. Until then [controller]
+ * is null and platform ingress/flush are safe no-ops.
  */
 class SlideAppContainer(appContext: Context) {
 
@@ -32,19 +34,22 @@ class SlideAppContainer(appContext: Context) {
     val i18n: SlideI18n = SlideI18n()
 
     /**
-     * The unique process controller / back dispatcher. WP1 has no controller
-     * yet; later packages attach the production SlideController here.
+     * The unique process controller / back dispatcher / intent entry point.
+     * The WP6 assembly attaches the production [SlideController]; the Activity
+     * routes SAF picker results and VIEW/SEND intents through
+     * [SlideController.dispatch].
      */
     @Volatile
-    var controller: SlideBackHandler? = null
+    var controller: SlideController? = null
         internal set
 
     /**
-     * Lifecycle flush hook (Activity onStop / onDestroy). WP1 has no persisted
-     * stores yet; WP5/WP8 wire atomic JSON flush and dwell settlement here.
+     * Lifecycle flush hook (Activity onStop / onDestroy). The attached
+     * controller settles dwell and forces store flushes via its `OnStop`
+     * intent; with no controller (WP1 shell) this is a no-op.
      */
     fun flush() {
-        // No-op in WP1: no stores exist yet.
+        controller?.dispatch(io.github.boulea7.slidespace.app.SlideIntent.OnStop)
     }
 }
 

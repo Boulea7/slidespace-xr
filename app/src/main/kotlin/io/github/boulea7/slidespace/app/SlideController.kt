@@ -392,6 +392,24 @@ class SlideController(
 
     private fun openImportedDeck(outcome: ImportOutcome) {
         val deck = outcome.deck
+        if (deck == null) {
+            // The importer classified the source as a bad file (corrupt /
+            // encrypted / unreadable PDF): publish the bilingual reason banner
+            // and return to HOME. No library row was written by the importer.
+            val reasonKey = outcome.failureReasonKey ?: PDF_OPEN_FAILED_KEY
+            _state.update {
+                it.copy(
+                    phase = Phase.HOME,
+                    importProgress = null,
+                    banner = StatusBanner(
+                        key = reasonKey,
+                        params = emptyMap(),
+                        epoch = clock.currentTimeMillis(),
+                    ),
+                )
+            }
+            return
+        }
         val now = clock.currentTimeMillis()
         val summary = DeckSummary(
             id = deck.id,
@@ -657,6 +675,7 @@ class SlideController(
         const val DEFAULT_PAGE_PHYSICAL_WIDTH_PX: Int = 1280
 
         const val IMPORT_FAILED_KEY = "import_failed"
+        const val PDF_OPEN_FAILED_KEY = "pdf_open_failed"
         const val DECK_NOT_FOUND_KEY = "deck_not_found"
     }
 }

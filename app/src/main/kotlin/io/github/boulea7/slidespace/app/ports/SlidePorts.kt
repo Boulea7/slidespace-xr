@@ -36,11 +36,18 @@ data class ImportReport(
  * controller opens, an optional [report], and the canonical copied file for
  * single-file decks (null for multi-image groups / adapters that resolve the
  * copy from the hash themselves).
+ *
+ * A rejected file (corrupt/encrypted PDF, unreadable stream) is reported with
+ * [deck] = null and [failureReasonKey] set to the bilingual string-table key
+ * (e.g. `pdf_open_failed`); the controller publishes the matching banner and
+ * returns to HOME instead of crashing. Thrown exceptions from the port are
+ * still caught by the controller's safety net (`import_failed` banner).
  */
 data class ImportOutcome(
-    val deck: SlideDeck,
+    val deck: SlideDeck? = null,
     val report: ImportReport = ImportReport.EMPTY,
     val canonicalFile: File? = null,
+    val failureReasonKey: String? = null,
 )
 
 /** Global settings store (`settings.json`, SPEC 5.8 / WP4). */

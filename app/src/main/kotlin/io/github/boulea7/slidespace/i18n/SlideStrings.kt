@@ -10,12 +10,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 enum class AppLanguage { ZH, EN }
 
 /**
- * Frozen bilingual copy contract for the WP1 scaffold skeleton.
+ * Frozen bilingual copy contract.
  *
- * WP10 expands this to the full S01-S15 key table with placeholder parity
- * tests; the skeleton keys already cover the two window shells and the common
- * dialog actions used by the scaffold. Every user-visible string in main
- * Kotlin must come from this table.
+ * WP1 shipped the window-shell skeleton keys; WP5 (import pipeline) adds the
+ * PDF picker / copy progress / failure / import-report keys with `{done}` /
+ * `{total}` / `{ok}` / `{bad}` single-brace placeholders that the UI formats
+ * at use site (the table itself never contains double-brace tokens).
+ *
+ * Every user-visible string in main Kotlin must come from this table; the
+ * SlideStringsSkeletonTest locks the exact key set and zh/en parity.
  */
 interface SlideCopy {
     val appName: String
@@ -32,6 +35,20 @@ interface SlideCopy {
     val loading: String
     val shellAudienceHint: String
     val shellPresenterHint: String
+
+    // ---- WP5: PDF import / progress / report / failure (S01/S03) ----
+    /** Home/ImportBar CTA that opens the SAF PDF picker. */
+    val openPdf: String
+    /** Copy progress template; placeholders {done} and {total}. */
+    val importProgress: String
+    /** Banner text for a corrupt/encrypted/unopenable PDF (reason key pdf_open_failed). */
+    val pdfOpenFailed: String
+    /** Import report dialog title. */
+    val importReportTitle: String
+    /** Import report dialog close action. */
+    val importReportClose: String
+    /** Partial-import summary template; placeholders {ok} and {bad}. */
+    val importPartial: String
 }
 
 /** Simplified Chinese copy (default locale). */
@@ -52,6 +69,16 @@ object ZhCopy : SlideCopy {
         "观众窗：打开 PDF 课件或原创样片后，在此放映 16:9 纯白课件画布。"
     override val shellPresenterHint: String =
         "演讲者窗：当前页、下一页、备注、计时与缩略图将在同一状态流中同次更新。"
+
+    // WP5 import table (zh-CN default). Placeholders are single-brace tokens.
+    override val openPdf: String = "打开 PDF 课件"
+    override val importProgress: String = "正在复制课件 {done}/{total}…"
+    override val pdfOpenFailed: String =
+        "无法打开这个 PDF，文件可能已损坏或受密码保护；请重新导出为普通 PDF 后重试"
+    override val importReportTitle: String = "导入报告"
+    override val importReportClose: String = "关闭"
+    override val importPartial: String =
+        "已导入 {ok} 页，{bad} 个文件无法读取，可查看导入报告"
 }
 
 /** English copy (parity with [ZhCopy] key set). */
@@ -72,6 +99,16 @@ object EnCopy : SlideCopy {
         "Audience window: open a PDF deck or the original sample deck to project the 16:9 pure-white canvas."
     override val shellPresenterHint: String =
         "Presenter window: current page, next page, notes, timer and thumbnails update together from one state flow."
+
+    // WP5 import table (English parity; placeholder sets match ZhCopy).
+    override val openPdf: String = "Open PDF deck"
+    override val importProgress: String = "Copying deck {done}/{total}…"
+    override val pdfOpenFailed: String =
+        "Cannot open this PDF; it may be corrupt or encrypted. Re-export it as a standard PDF and try again"
+    override val importReportTitle: String = "Import report"
+    override val importReportClose: String = "Close"
+    override val importPartial: String =
+        "Imported {ok} pages; {bad} files unreadable — import report available"
 }
 
 /**
