@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Optional VR head-tracking feature; the app works without it. -->
+    <uses-feature
+        android:name="android.hardware.vr.headtracking"
+        android:required="false"
+        android:version="1" />
+
+    <!--
+      SlideSpace declares no permission entries at all: no network permission,
+      no storage/camera/microphone/eye/hand runtime permissions. SAF/Intent
+      pickers are system-mediated and every imported file is copied into the
+      app-private directory.
+    -->
+
+    <application
+        android:name=".SlideApplication"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_spatial_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_spatial_launcher"
+        android:supportsRtl="true">
+
+        <!-- Required by PICO Spatial SDK 6.3.4+ for experimental Spatial UI APIs. -->
+        <meta-data
+            android:name="pico.spatial.use_experimental_api"
+            android:value="1" />
+
+        <!-- PXRC-Package-R1001 three-layer 1024x1024 Spatial 3D icon + SDF masks. -->
+        <meta-data
+            android:name="icon.3d.list"
+            android:resource="@array/icon_3d_list" />
+        <meta-data
+            android:name="icon.sdf.list"
+            android:resource="@array/icon_sdf_list" />
+
+        <activity
+            android:name=".platform.SlideActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboardHidden|navigation|keyboard"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+              One-shot PDF ingress (S01, P0): VIEW/SEND of application/pdf only.
+              The picture MIME ingress (S02, P1) is deliberately not registered
+              in the P0 cut; it is added together with the multi-select / folder
+              work package so no half-finished entry ships.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+
+            <!-- W1 Audience surface; the controller/surface id is frozen as "audience". -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.id"
+                android:value="MainPlanarWindow" />
+            <!-- 1 = Form.Planar, 2 = Form.Volumetric -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.style"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize"
+                android:value="1280x720" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize.unit"
+                android:value="dp" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.worldscaletype"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.materialbackground"
+                android:value="1" />
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Unit tests & debug APK (WP1 baseline)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Accept Android SDK licenses and install API 35 / build-tools (runner preinstalled SDK)
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # WP1 baseline: JVM unit tests (manifest/tokens/i18n/shell screenshots +
+      # WP2 domain kernel and key router) and the debug APK. WP9 expands this
+      # to assembleRelease and assembleDebugAndroidTest.
+      - name: Run unit tests and assemble debug APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slidespace-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+  spatial-lint:
+    name: spatial-lint strict (0 error / 0 warning)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run vendored spatial-lint in strict mode
+        run: node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .
+
+  python-tools:
+    name: Python tooling unit tests (stdlib isolated)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tools unit tests in isolated mode
+        run: python3 -I -m unittest discover -s tools
+
+  static-gates:
+    name: IP / leak / license gates and placeholder scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: IP clean-room gate
+        run: bash scripts/check-ip-gate.sh
+
+      - name: Zero-leak audit
+        run: bash scripts/zero-leak-audit.sh
+
+      - name: License copyleft scan (deps report absent at WP1 -> exit 0)
+        run: bash scripts/verify-licenses.sh
+
+      - name: No unresolved template placeholders
+        run: |
+          # Double-brace token built from octal escapes so this workflow file
+          # itself does not contain the literal placeholder sequence.
+          PATTERN="$(printf '\173\173')"
+          if grep -rn "$PATTERN" . --exclude-dir=.git --exclude-dir=build; then
+            echo "Unresolved double-brace placeholder found" >&2
+            exit 1
+          fi
+          echo "No double-brace placeholders."

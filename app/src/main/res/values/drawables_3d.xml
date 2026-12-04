@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PXRC-Package-R1001 layer order is front-to-back: layer_2 (mark),
+         layer_1 (glass card), layer_0 (opaque background). -->
+    <array name="icon_3d_list">
+        <item>@drawable/icon_3d_layer_2</item>
+        <item>@drawable/icon_3d_layer_1</item>
+        <item>@drawable/icon_3d_layer_0</item>
+    </array>
+    <array name="icon_sdf_list">
+        <item>@drawable/icon_3d_sdf_2</item>
+        <item>@drawable/icon_3d_sdf_1</item>
+        <item>@drawable/icon_3d_sdf_0</item>
+    </array>
+</resources>
