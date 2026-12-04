@@ -1,6 +1,7 @@
 package io.github.boulea7.slidespace.ui.input
 
 import android.view.KeyEvent as AndroidKeyEvent
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -29,8 +30,18 @@ class SlideKeyContext {
     var controlFocused: Boolean = false
         private set
 
-    /** True while the L laser-move hold is active (DPAD drives the point). */
-    var laserMoveHeld: Boolean = false
+    /**
+     * True while the L laser-move hold is active (DPAD drives the point).
+     * Backed by Compose state so [io.github.boulea7.slidespace.ui.audience.SlideCanvas]
+     * recomposes and drives the laser full-bright / release-fade transition.
+     */
+    private val laserMoveHeldState = mutableStateOf(false)
+
+    var laserMoveHeld: Boolean
+        get() = laserMoveHeldState.value
+        internal set(value) {
+            laserMoveHeldState.value = value
+        }
 
     fun setTextFocused(focused: Boolean) {
         textFocused = focused

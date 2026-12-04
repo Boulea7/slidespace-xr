@@ -2,9 +2,10 @@ package io.github.boulea7.slidespace.platform
 
 import android.content.Context
 import io.github.boulea7.slidespace.app.SlideController
+import io.github.boulea7.slidespace.app.ports.GatedHapticPort
 import io.github.boulea7.slidespace.app.ports.HapticPort
-import io.github.boulea7.slidespace.app.ports.NoopHapticPort
 import io.github.boulea7.slidespace.i18n.SlideI18n
+import io.github.boulea7.slidespace.spatial.SlideHapticBridge
 import io.github.boulea7.slidespace.ui.audience.PageImageProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,12 +61,18 @@ class SlideAppContainer(appContext: Context) {
         internal set
 
     /**
-     * Haptic cue seam (WP8). The P0 assembly ships [NoopHapticPort]: the Spatial
-     * hover-buzz configuration is zero-buzz and controller haptics via the
-     * Spatial haptic API are a WP9 hardware task (no android Vibrator, hence no
-     * VIBRATE permission). UI gates every cue on `settings.hapticsEnabled`.
+     * Haptic cue seam (WP8 port, WP9 hardware wiring). The delegate is the
+     * process-wide [SlideHapticBridge], whose composition-bound delegate is the
+     * real PICO controller haptic port once a window tree attaches it (and the
+     * no-op port before composition / in Roborazzi). Every cue is gated here by
+     * the live `SlideSettings.hapticsEnabled` from the unique controller state;
+     * UI wiring layers additionally check the same flag. No android Vibrator is
+     * used, so the manifest keeps zero permissions.
      */
-    val hapticPort: HapticPort = NoopHapticPort
+    val hapticPort: HapticPort = GatedHapticPort(
+        delegate = SlideHapticBridge,
+        isEnabled = { controller?.state?.value?.settings?.hapticsEnabled ?: true },
+    )
 
     private val _storageError = MutableStateFlow(false)
 

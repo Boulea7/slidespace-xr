@@ -15,8 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import com.pico.spatial.ui.design.Text
+import io.github.boulea7.slidespace.app.PointerTool
 import io.github.boulea7.slidespace.app.SlideIntent
 import io.github.boulea7.slidespace.app.SlideState
+import io.github.boulea7.slidespace.app.ports.HapticPort
+import io.github.boulea7.slidespace.app.ports.NoopHapticPort
 import io.github.boulea7.slidespace.i18n.SlideCopy
 import io.github.boulea7.slidespace.platform.SlidePdfPicker
 import io.github.boulea7.slidespace.tokens.SlideTokens
@@ -51,11 +54,29 @@ fun AudienceScreenContent(
     storageError: Boolean = false,
     onRetryStorage: () -> Unit = {},
     keyContext: SlideKeyContext = remember { SlideKeyContext() },
+    haptics: HapticPort = NoopHapticPort,
     modifier: Modifier = Modifier,
 ) {
     // Publish this window's key context so kit controls/sliders report focus
     // and the root router can yield Space/Enter/arrows to the focused control.
     CompositionLocalProvider(LocalSlideKeyContext provides keyContext) {
+    // Edge haptic cues at the wiring layer (WP9): the pure children only
+    // dispatch intents; the container supplies the settings-gated Spatial port.
+    val hapticsEnabled = state.settings.hapticsEnabled
+    val dispatchWithHaptics: (SlideIntent) -> Unit = { intent ->
+        if (hapticsEnabled) {
+            when (intent) {
+                is SlideIntent.Flip,
+                is SlideIntent.JumpTo,
+                is SlideIntent.ResumeAt,
+                -> haptics.flip()
+                is SlideIntent.SetPointerTool ->
+                    if (intent.tool == PointerTool.LASER) haptics.laserLock()
+                else -> Unit
+            }
+        }
+        onDispatch(intent)
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -69,7 +90,7 @@ fun AudienceScreenContent(
                 currentPoint = { state.laserPoint },
                 currentTool = { state.pointerTool },
                 pageCount = { state.pageCount },
-                dispatch = onDispatch,
+                dispatch = dispatchWithHaptics,
                 onTogglePresenter = onTogglePresenter,
                 onOpenSettings = onOpenSettings,
                 onBack = onBack,
@@ -87,7 +108,7 @@ fun AudienceScreenContent(
             -> HomeScreenContent(
                 state = state,
                 copy = copy,
-                onDispatch = onDispatch,
+                onDispatch = dispatchWithHaptics,
                 picker = picker,
                 onOpenPresenter = onTogglePresenter,
                 onOpenSettings = onOpenSettings,
@@ -98,9 +119,10 @@ fun AudienceScreenContent(
                 state = state,
                 copy = copy,
                 imageProvider = imageProvider,
-                onDispatch = onDispatch,
+                onDispatch = dispatchWithHaptics,
                 onTogglePresenter = onTogglePresenter,
                 onOpenSettings = onOpenSettings,
+                laserMoveHeld = { keyContext.laserMoveHeld },
             )
         }
     }
@@ -116,6 +138,7 @@ private fun DeckView(
     onDispatch: (SlideIntent) -> Unit,
     onTogglePresenter: () -> Unit,
     onOpenSettings: () -> Unit,
+    laserMoveHeld: () -> Boolean,
 ) {
     Column(
         modifier = Modifier
@@ -138,6 +161,7 @@ private fun DeckView(
                 imageProvider = imageProvider,
                 onDispatch = onDispatch,
                 modifier = Modifier.fillMaxSize(),
+                laserMoveHeld = laserMoveHeld,
             )
 
             StatusBannerView(

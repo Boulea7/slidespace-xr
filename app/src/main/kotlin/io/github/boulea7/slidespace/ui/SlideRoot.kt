@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,7 +59,9 @@ import io.github.boulea7.slidespace.i18n.ZhCopy
 import io.github.boulea7.slidespace.platform.LocalSlidePdfPicker
 import io.github.boulea7.slidespace.platform.SlideAppSingleton
 import io.github.boulea7.slidespace.platform.SlidePdfPicker
+import io.github.boulea7.slidespace.spatial.SlideHapticBridge
 import io.github.boulea7.slidespace.spatial.ZeroHoverBuzzHapticConfiguration
+import io.github.boulea7.slidespace.spatial.rememberSlideHapticPort
 import io.github.boulea7.slidespace.tokens.SlideTokens
 import io.github.boulea7.slidespace.tokens.slideGlassSurface
 import io.github.boulea7.slidespace.tokens.slideHitTarget
@@ -529,6 +532,15 @@ fun slideSpaceApp(scope: SpatialAppScope) = with(scope) {
                     appContainer?.i18n?.setLanguage(state.language)
                 }
                 SlideTextDensity(state.settings.textScale) {
+                    // WP9: bind the composition-bound PICO controller haptic port
+                    // to the process bridge that the container's gated HapticPort
+                    // delegates to. W1 is the always-alive main window; controller
+                    // haptics are global, so W2/TimerCard cues reach this same port.
+                    val slideHapticPort = rememberSlideHapticPort()
+                    DisposableEffect(slideHapticPort) {
+                        SlideHapticBridge.attach(slideHapticPort)
+                        onDispose { SlideHapticBridge.detach(slideHapticPort) }
+                    }
                     val navigator = LocalSpatialNavigator.current
                     val context = LocalContext.current
                     val picker = LocalSlidePdfPicker.current ?: resolveSlidePicker(context)
@@ -578,6 +590,7 @@ fun slideSpaceApp(scope: SpatialAppScope) = with(scope) {
                             onDispatch = { intent -> controller?.dispatch(intent) },
                             picker = picker,
                             imageProvider = imageProvider,
+                            haptics = appContainer?.hapticPort ?: NoopHapticPort,
                             onTogglePresenter = togglePresenter,
                             onOpenSettings = {
                                 controller?.dispatch(SlideIntent.SetSettingsOpen(true))
