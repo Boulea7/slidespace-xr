@@ -685,7 +685,9 @@ def render_square_poster() -> Image.Image:
     art = Image.new("RGBA", (SQ, SQ), (0, 0, 0, 0))
     art.alpha_composite(Image.open(layer1_path).convert("RGBA"))
     art.alpha_composite(Image.open(layer2_path).convert("RGBA"))
-    crop_box = art.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    # Crop at alpha > 0 so the soft shadow tail is kept whole; a higher cut-off
+    # leaves a visible hard rectangular edge where the shadow is truncated.
+    crop_box = art.getchannel("A").point(lambda v: 255 if v > 0 else 0).getbbox()
     if crop_box is None:
         raise SystemExit("ERROR: R1001 card/mark layers produced no pixels.")
     art = art.crop(crop_box)

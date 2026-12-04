@@ -227,7 +227,9 @@ def render_card_layer() -> Image.Image:
 
     # Soft cool drop shadow; peak alpha stays below the 128 bbox threshold so
     # the checker measures the card itself.
-    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    # Fully transparent base carries the tint colour so the blur never mixes
+    # black into the soft edge (non-premultiplied RGBA blur darkens fringes).
+    shadow = Image.new("RGBA", (S, S), SHADOW_TINT + (0,))
     sd = ImageDraw.Draw(shadow)
     sd.rounded_rectangle((x0, y0 + 24, x1, y1 + 24), radius=CARD_RADIUS,
                          fill=SHADOW_TINT + (88,))
@@ -246,11 +248,15 @@ def render_card_layer() -> Image.Image:
     d.rounded_rectangle((x0 + 10, y0 + 10, x1 - 10, y1 - 10),
                         radius=CARD_RADIUS - 10, outline=LASER_CYAN + (40,), width=2)
     # Top specular sheen.
-    sheen = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    # White zero-alpha base (not black) so the blur stays white, then clip the
+    # sheen to the rounded card so no rectangular fringe leaks past the corners.
+    sheen = Image.new("RGBA", (CARD_W, CARD_H), WHITE + (0,))
     shd = ImageDraw.Draw(sheen)
     shd.rounded_rectangle((0, 0, CARD_W - 1, int(CARD_H * 0.42)),
                           radius=CARD_RADIUS, fill=(255, 255, 255, 60))
     sheen = sheen.filter(ImageFilter.GaussianBlur(18))
+    clip = rounded_mask((CARD_W, CARD_H), CARD_RADIUS)
+    sheen.putalpha(Image.composite(sheen.getchannel("A"), Image.new("L", sheen.size, 0), clip))
     layer.alpha_composite(sheen, (x0, y0))
     return layer
 
