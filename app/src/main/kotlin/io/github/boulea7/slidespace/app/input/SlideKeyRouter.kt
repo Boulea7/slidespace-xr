@@ -16,8 +16,10 @@ import io.github.boulea7.slidespace.domain.NormalizedPoint
  *   (back priority); Ctrl/Cmd+S is left to the NotesEditor;
  * - Space flips only when neither text nor a control has focus, otherwise it
  *   activates the focused Compose control via the focus chain;
- * - P0 does not register the P1 keys B (white veil), K (bookmark), C
- *   (subtitle): they route to [KeyRoute.NONE] so there are no dead keys.
+ * - The S10 blank-veil key B is registered as [KeyRoute.TOGGLE_BLANK_VEIL];
+ *   like every discrete action its auto-repeats are ignored. The P1 keys
+ *   K (bookmark) and C (subtitle) stay unregistered and route to [KeyRoute.NONE]
+ *   so there are no dead keys.
  */
 enum class KeyRoute {
     FLIP_NEXT,
@@ -35,6 +37,7 @@ enum class KeyRoute {
     MOVE_LEFT,
     MOVE_RIGHT,
     TOGGLE_POINTER,
+    TOGGLE_BLANK_VEIL,
     BACK,
     NONE,
 }
@@ -157,8 +160,10 @@ object SlideKeyRouter {
             KEYCODE_R -> KeyRoute.TIMER_RESET
             KEYCODE_L -> KeyRoute.LASER_MOVE_BEGIN
             KEYCODE_O -> KeyRoute.TOGGLE_POINTER
-            // P1 keys are intentionally unconsumed in the P0 cut.
-            KEYCODE_B, KEYCODE_K, KEYCODE_C -> KeyRoute.NONE
+            // S10: B toggles the blank veil. K (bookmark) and C (subtitle)
+            // remain reserved P1 keys and route to NONE.
+            KEYCODE_B -> KeyRoute.TOGGLE_BLANK_VEIL
+            KEYCODE_K, KEYCODE_C -> KeyRoute.NONE
             else -> KeyRoute.NONE
         }
     }

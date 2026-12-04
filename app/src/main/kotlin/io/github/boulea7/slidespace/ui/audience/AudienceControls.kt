@@ -35,8 +35,9 @@ import io.github.boulea7.slidespace.ui.components.SlideTimeFormat
  * W1 bottom glass control capsule (WP7). Every control is a ≥60dp target with
  * ≥16dp gaps; the row is centered and stays within the 1280x720 panel. It
  * carries first/previous/page indicator/next/last, the exclusive laser /
- * spotlight tools and the shared per-page timer. The P1 white-veil, bookmark
- * and subtitle entries are intentionally absent (SPEC cut line).
+ * spotlight tools, the S10 blank-veil toggle (B key equivalent; the selected
+ * state uses the solid brand-ink tile with a white glyph) and the shared
+ * per-page timer. The P1 bookmark and subtitle entries are still absent.
  */
 @Composable
 fun AudienceControls(
@@ -125,6 +126,13 @@ fun AudienceControls(
                         ),
                     )
                 },
+            )
+
+            SlideIconButton(
+                icon = SlideIcons.BlankVeil,
+                contentDescription = copy.blankVeilToggle,
+                selected = state.blankVeil,
+                onClick = { onDispatch(SlideIntent.ToggleBlankVeil) },
             )
 
             VerticalDivider()

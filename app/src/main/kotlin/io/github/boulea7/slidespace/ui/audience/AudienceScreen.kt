@@ -162,6 +162,15 @@ private fun DeckView(
                 onDispatch = onDispatch,
                 modifier = Modifier.fillMaxSize(),
                 laserMoveHeld = laserMoveHeld,
+                veilVisible = state.blankVeil,
+                veilRiskAcknowledged = state.settings.veilRiskAcknowledged,
+                onAcknowledgeRisk = {
+                    onDispatch(
+                        SlideIntent.UpdateSettings(
+                            state.settings.copy(veilRiskAcknowledged = true),
+                        ),
+                    )
+                },
             )
 
             StatusBannerView(

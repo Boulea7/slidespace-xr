@@ -158,6 +158,12 @@ interface SlideCopy {
     val aboutRepo: String
     val legalBack: String
     val settingsLanguageHint: String
+    // S10 blank veil (white overlay) table; zh/en key order is locked by
+    // SlideStringsSkeletonTest and the placeholder parity scan.
+    val blankVeilToggle: String
+    val blankVeilOnHint: String
+    val veilRisk: String
+    val veilRiskAck: String
 }
 
 /** Simplified Chinese copy (default locale). */
@@ -266,6 +272,12 @@ object ZhCopy : SlideCopy {
     override val aboutRepo: String = "源代码仓库（GitHub Issues 反馈）"
     override val legalBack: String = "返回"
     override val settingsLanguageHint: String = "切换即时生效，不重启应用"
+
+    // S10 白纱遮屏（zh-CN）。
+    override val blankVeilToggle: String = "白纱遮屏"
+    override val blankVeilOnHint: String = "白纱遮屏中：内容不可读，按 B 或点按钮恢复"
+    override val veilRisk: String = "高亮度白遮罩暗光可能刺眼，可按 B 恢复"
+    override val veilRiskAck: String = "知道了，不再提示"
 }
 
 /** English copy (parity with [ZhCopy] key set). */
@@ -374,6 +386,12 @@ object EnCopy : SlideCopy {
     override val aboutRepo: String = "Source repository (feedback via GitHub Issues)"
     override val legalBack: String = "Back"
     override val settingsLanguageHint: String = "Applies instantly without restarting"
+
+    // S10 blank veil (English parity; no placeholders).
+    override val blankVeilToggle: String = "Blank veil"
+    override val blankVeilOnHint: String = "Blank veil on — press B or the button to restore"
+    override val veilRisk: String = "bright white layer may be harsh in a dark room; press B to restore"
+    override val veilRiskAck: String = "Got it — don't show again"
 }
 
 /**

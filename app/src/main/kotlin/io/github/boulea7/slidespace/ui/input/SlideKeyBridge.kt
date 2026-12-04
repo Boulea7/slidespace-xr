@@ -149,6 +149,10 @@ fun Modifier.slideKeyPreview(
             dispatch(SlideIntent.SetPointerTool(nextTool))
             true
         }
+        KeyRoute.TOGGLE_BLANK_VEIL -> {
+            dispatch(SlideIntent.ToggleBlankVeil)
+            true
+        }
         KeyRoute.BACK -> {
             onBack()
             true

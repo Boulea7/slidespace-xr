@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Contract tests for the pure-Kotlin [SlideKeyRouter] (SPEC 3.10 frozen key
- * table / 3.11 back priority / 5.10): the 17-route closed set, the full
+ * table / 3.11 back priority / 5.10): the 18-route closed set, the full
  * key mapping, auto-repeat suppression, the L hold laser mode with repeatable
  * DPAD moves, Shift step doubling, clamped move points, and focus yielding
  * (text editor owns every key except Esc; a focused control owns Space).
@@ -30,18 +30,37 @@ class SlideKeyRouterTest {
     )
 
     @Test
-    fun routeSetIsTheFrozenSeventeenValues() {
-        assertEquals(17, KeyRoute.values().size)
+    fun routeSetIsTheFrozenEighteenValues() {
+        assertEquals(18, KeyRoute.values().size)
         val names = KeyRoute.values().map { it.name }.toSet()
         setOf(
             "FLIP_NEXT", "FLIP_PREV", "FIRST", "LAST",
             "TOGGLE_PRESENTER", "OPEN_SETTINGS", "TIMER_TOGGLE", "TIMER_RESET",
             "LASER_MOVE_BEGIN", "LASER_MOVE_END",
             "MOVE_UP", "MOVE_DOWN", "MOVE_LEFT", "MOVE_RIGHT",
-            "TOGGLE_POINTER", "BACK", "NONE",
+            "TOGGLE_POINTER", "TOGGLE_BLANK_VEIL",
+            "BACK", "NONE",
         ).forEach { expected ->
             assertTrue("missing route $expected", names.contains(expected))
         }
+    }
+
+    @Test
+    fun bKeyRoutesToToggleBlankVeilAndKcStayReserved() {
+        // S10: B is the blank-veil toggle on the default (no text/control focus)
+        // route; K (bookmark) and C (subtitle) remain reserved and unrouted.
+        assertEquals(
+            KeyRoute.TOGGLE_BLANK_VEIL,
+            SlideKeyRouter.route(down(SlideKeyRouter.KEYCODE_B), defaultContext),
+        )
+        assertEquals(
+            KeyRoute.NONE,
+            SlideKeyRouter.route(down(SlideKeyRouter.KEYCODE_K), defaultContext),
+        )
+        assertEquals(
+            KeyRoute.NONE,
+            SlideKeyRouter.route(down(SlideKeyRouter.KEYCODE_C), defaultContext),
+        )
     }
 
     @Test
@@ -70,16 +89,15 @@ class SlideKeyRouterTest {
     }
 
     @Test
-    fun p1KeysAndUnknownKeysRouteToNone() {
+    fun reservedKAndCAndUnknownKeysRouteToNone() {
         listOf(
-            SlideKeyRouter.KEYCODE_B,
             SlideKeyRouter.KEYCODE_K,
             SlideKeyRouter.KEYCODE_C,
             999, // unmapped synthetic code
             SlideKeyRouter.KEYCODE_ENTER,
             SlideKeyRouter.KEYCODE_TAB,
         ).forEach { keyCode ->
-            assertEquals("keyCode=$keyCode must not be consumed in the P0 cut",
+            assertEquals("keyCode=$keyCode must stay unconsumed",
                 KeyRoute.NONE, SlideKeyRouter.route(down(keyCode), defaultContext))
         }
     }
@@ -223,8 +241,13 @@ class SlideKeyRouterTest {
         // Esc still has back priority over a focused control.
         assertEquals(KeyRoute.BACK, SlideKeyRouter.route(down(SlideKeyRouter.KEYCODE_ESCAPE), focusedControl))
 
-        // P1 keys stay unconsumed with a control focused too.
-        listOf(SlideKeyRouter.KEYCODE_B, SlideKeyRouter.KEYCODE_K, SlideKeyRouter.KEYCODE_C).forEach {
+        // B previews the veil toggle even while a control has focus (the root
+        // preview key path runs first); K and C stay reserved.
+        assertEquals(
+            KeyRoute.TOGGLE_BLANK_VEIL,
+            SlideKeyRouter.route(down(SlideKeyRouter.KEYCODE_B), focusedControl),
+        )
+        listOf( SlideKeyRouter.KEYCODE_K, SlideKeyRouter.KEYCODE_C ).forEach {
             assertEquals(KeyRoute.NONE, SlideKeyRouter.route(down(it), focusedControl))
         }
     }
@@ -298,6 +321,7 @@ class SlideKeyRouterTest {
             KeyRoute.LASER_MOVE_BEGIN,
             KeyRoute.LASER_MOVE_END,
             KeyRoute.TOGGLE_POINTER,
+            KeyRoute.TOGGLE_BLANK_VEIL,
             KeyRoute.BACK,
             KeyRoute.NONE,
         ).forEach { route ->

@@ -52,8 +52,31 @@
     **11 页**中英双语原创样片《10 分钟学会空间课件》（960×540 pt 确定性
     PDF，内容哈希有测试锁定）。
 
-**P1 六项（P0 包整组隐藏，无入口、无死键）**：S02 图片多选/文件夹树导入、
-S10 白纱遮屏、S11 书签面板、S13 最近库首页、S15 三步引导、S17 字幕条。
+**P1 六项进度**：**S10 白纱遮屏已交付（2026-12-05，见下「S10 白纱」与
+`docs/SPEC.md` §2）**；其余五项（S02 图片多选/文件夹树导入、S11 书签面板、
+S13 最近库首页、S15 三步引导、S17 字幕条）仍整组隐藏，无入口、无死键。
+
+### S10 白纱遮屏（已交付）
+
+- 观众窗 16:9 纸面最上层覆盖 `#D1FFFFFF` 纯白纱 + 左上白色软渐变 + 1dp
+  `EdgeLight` 圆角边框（半径随纸面 `RadiusRow`，父容器裁剪）；覆盖层根节点
+  **没有** `clickable`/`pointerInput`，指针事件穿透，左右 12% 翻页热区与中央
+  激光槽在遮屏中照常工作，`Flip` 后白纱标志保持、页码单调前进（有
+  `SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders` 锁定）。
+- 首次开启且未确认风险时，居中 `GlassStrong` 风险卡（Warning 图标 +
+  `veilRisk` 文案 + `SlideGlassButton(veilRiskAck, Check)`）；确认后写入
+  `SlideSettings.veilRiskAcknowledged=true`（`SettingsStore` 键
+  `veilRiskAcknowledged`，`optBoolean` 默认 false，schemaVersion 仍为 1，
+  旧 JSON 向前兼容），之后开启只显示下方居中的非交互 `GlassPill` 提示
+  `blankVeilOnHint`。
+- 入口：控制条聚光灯按钮后新增原创 `SlideIcons.BlankVeil` 24dp 线性图标
+  （圆角画框 + 三道折痕，区别于 Spotlight/Laser），选中态为 BrandInk 实底 +
+  白色 glyph；物理键 `B` -> `KeyRoute.TOGGLE_BLANK_VEIL`（自动重复抑制；
+  文本焦点时 B 仍归编辑器），`K`/`C` 拆出并保留 `NONE` 给书签/字幕。
+- 证据：`BlankVeilScreenshotTest` 产出 `store/screens/real-window-audience-veil-zh.png`
+  （已确认，2560×1440）与 `real-audience-veil-risk-zh.png`（风险卡），过
+  尺寸/方差/近黑 <1% 像素门；两张帧均为全亮白纱、底层文字洗到不可读、
+  无黑色遮罩。
 
 **明确不做 / 延后**：PPTX/Keynote 导入（请先用 PowerPoint/WPS/Keynote
 导出 PDF；宿主端转换仅二期评估，不捆绑外部进程）、3D 模型爆炸、云同步、
@@ -81,7 +104,8 @@ S10 白纱遮屏、S11 书签面板、S13 最近库首页、S15 三步引导、S
 | `O` | 激光工具 ↔ 无工具切换；聚光灯用工具轨按钮选择 |
 | `Esc` | 通用返回（关设置/子窗；文本焦点下也优先） |
 | `Ctrl/Cmd+S` | 备注立即保存 |
-| `B` / `K` / `C` | P1 预留键，P0 切片故意不消费 |
+| `B` | S10 白纱遮屏开关（遮罩指针透传，遮屏中仍可翻页；首次弹风险卡，确认后持久化） |
+| `K` / `C` | 预留键（书签 / 字幕），当前切片路由 `NONE` 不消费 |
 
 所有可点目标最小 60 dp；按钮有 `Role.Button` 与内容描述；提供三档字号、
 高对比玻璃与减少动效开关。
@@ -108,7 +132,7 @@ Google/Maven Central/Gradle Plugin Portal 与 PICO Maven 镜像解析；
 export JAVA_HOME="$HOME/.local/share/mise/installs/java/temurin-21"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 
-# 验收命令：243 个 JVM 测试（46 个测试类）+ release APK
+# 验收命令：251 个 JVM 测试（48 个测试类）+ release APK
 ./gradlew --offline testDebugUnitTest assembleRelease
 
 # 完整矩阵（CI 同款）
@@ -137,13 +161,16 @@ python3 -I tools/vibelab_check.py .
 
 测试分层：
 
-- **纯 Kotlin 内核**（domain/state/import/data）：控制器 25 例、键位路由 13 例、
-  PointerMath 11 例、原子存储/四类 Store、SHA-256 导入、缓存字节预算、
+- **纯 Kotlin 内核**（domain/state/import/data）：控制器 26 例、键位路由 14 例、
+  PointerMath 11 例、原子存储/四类 Store（`SettingsStoreTest` 7 例含 S10
+  `veilRiskAcknowledged` 往返与旧 JSON 默认 false）、SHA-256 导入、缓存字节预算、
   渲染宽度策略、Manifest 契约、i18n parity、法律资产等；`DomainPurityTest`
   禁止 `domain/` 依赖 Android。
 - **Roborazzi 截图/像素门**：只渲染两个窗口与叶子 composable 的**纯 Compose
   内层树**（绝不渲染 Spatial 容器）；每个 PNG 校验尺寸、非空白方差与近黑
-  占比；15 张激光角点×三色帧断言精确颜色，聚光帧断言压暗/无纯黑。
+  占比；15 张激光角点×三色帧断言精确颜色，聚光帧断言压暗/无纯黑；S10 白纱
+  成对帧（已确认提示胶囊 / 首次风险卡）断言全帧明亮、近黑 <1%、底层文字
+  洗到不可读。
 - **SoakSimulationTest**：2700 tick（45 模拟分钟）双种子，生产控制器 +
   真实 stores + 确定性夹具，覆盖翻页 ≥240、指针移动 ≥200、备注 ≥40、
   书签 ≥20、W2 开关 ≥30、语言切换 ≥9、三次 force-stop 重建、`.bak` 恢复与
@@ -154,11 +181,13 @@ python3 -I tools/vibelab_check.py .
 
 ## 五、验证状态：已验证 vs 待真机（诚实清单）
 
-**已在本机/CI 证据中验证**：上述 243 个 JVM 测试 0 失败；debug/release/
-androidTest APK 任务可构建（release 未签名 APK 约 24.6 MiB，仅 arm64-v8a，
-zipalign `-P 16` 与 16 KB ELF 对齐通过）；spatial-lint strict 对 139 文件
+**已在本机/CI 证据中验证**：上述 251 个 JVM 测试 0 失败（2026-12-05 S10
+增量复跑；P0 基线 243）；debug/release/
+androidTest APK 任务可构建（release 未签名 APK 约 24.5 MiB，仅 arm64-v8a，
+zipalign `-P 16` 与 16 KB ELF 对齐通过）；spatial-lint strict 对 143 文件
 0 error/0 warning；Vibe Lab 检查器 `PASS 25 · WARN 1（gitignored
-local.properties）· FAIL 0`；资产台账 22/22；R1001 官方图标检查
+local.properties）· FAIL 0`；资产台账 22/22、`store/screens/` 49 张
+`real-*.png` 全部可解码；R1001 官方图标检查
 `FAIL=0 WARN=0`；CI 工作流覆盖四门 Gradle 任务、lint、Python 工具、
 清单/资产/IP/泄漏/许可门禁与占位符扫描。
 
@@ -173,8 +202,9 @@ Vibe Lab 提交。PPTX 导入与字幕网络转写明确延后。
 
 `store/` 遵循矩阵兄弟仓布局：`icon-1024.png/.jpg`、
 `poster-2560x1440.jpg`、`square-poster-1024.jpg`、`detail-1..5.jpg`
-（均 2560×1440）、`screens/`（47 张 `real-*.png` Roborazzi 帧 + 4 张
-`shell-*.png`）。R1001 三层 1024 PNG + SDF 掩码在
+（均 2560×1440）、`screens/`（49 张 `real-*.png` Roborazzi 帧，含 S10
+白纱成对帧 `real-window-audience-veil-zh.png` /
+`real-audience-veil-risk-zh.png`，+ 4 张 `shell-*.png`）。R1001 三层 1024 PNG + SDF 掩码在
 `app/src/main/res/drawable-nodpi/`（`drawable/` 有字节一致镜像供官方
 检查器扫描），192 px 启动器在 `mipmap-xxxhdpi/`。所有位图由原创 Pillow
 管线生成（Pillow 仅作者期依赖，不进 APK）：
@@ -256,7 +286,15 @@ glow/fade and a spotlight with an 8–25% (default 14%) white-glass EvenOdd mask
 resume prompt; settings (language, laser colour, spotlight radius, timer target,
 text scale, high contrast, reduce motion, haptics, clear-all with confirm);
 zh/en parity; and an original code-generated 11-page bilingual sample deck.
-P1 features (image import/folders, white veil, bookmarks, recent home,
+**S10 blank veil is shipped (2026-12-05)**: a pointer-transparent white veil
+over the 16:9 paper (root has no clickable/pointerInput, so side flip zones
+keep turning pages while the veil is on), a first-use bright-veil risk card
+with a persisted acknowledgement (`settings.veilRiskAcknowledged`, schema
+version stays 1), a non-interactive hint pill afterwards, an original
+`BlankVeil` linear icon in the control bar and the `B` key route
+(`K`/`C` stay reserved `NONE`); pixel-gated frames
+`real-window-audience-veil-zh.png` / `real-audience-veil-risk-zh.png`.
+The remaining P1 features (image import/folders, bookmarks, recent home,
 onboarding, subtitle strip) are intentionally hidden in this cut; PPTX import,
 3D explosion, cloud sync and online sharing are out of scope.
 
@@ -276,13 +314,16 @@ python3 -I tools/check_assets.py
 python3 -I tools/vibelab_check.py .
 ```
 
-Verified on this machine/CI: **243 JVM tests across 46 classes, 0 failures**
-(including Roborazzi real-Compose-tree screenshot/pixel gates and the seeded
-2700-tick/45-minute dual-seed `SoakSimulationTest`), debug/release/androidTest
-APK tasks, strict spatial-lint (139 files, 0/0), the Vibe Lab checker
+Verified on this machine/CI: **251 JVM tests across 48 classes, 0 failures**
+(2026-12-05 S10 increment; P0 baseline 243/46), including Roborazzi
+real-Compose-tree screenshot/pixel gates (the seeded 2700-tick/45-minute
+dual-seed `SoakSimulationTest`, the 11-page real sample-art fixture tests and
+the two S10 blank-veil frames), debug/release/androidTest
+APK tasks, strict spatial-lint (143 files, 0/0), the Vibe Lab checker
 (PASS 25 / WARN 1 for gitignored `local.properties` / FAIL 0), the 22-item
-asset ledger and the official R1001 icon check (`FAIL=0 WARN=0`); the release
-APK is ~24.6 MiB, arm64-v8a only, 16 KB-aligned.
+asset ledger (49 `real-*.png` screen frames) and the official R1001 icon check
+(`FAIL=0 WARN=0`); the release
+APK is ~24.5 MiB, arm64-v8a only, 16 KB-aligned.
 
 **Not yet verified (honest boundary):** real-headset gaze/pinch and controller
 feel, SAF provider behaviour, real PDF render latency/memory/thermal, and the

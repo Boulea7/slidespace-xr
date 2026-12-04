@@ -515,6 +515,28 @@ class SlideControllerTest {
     }
 
     @Test
+    fun flipWhileVeilActiveStillAdvancesAndRenders() {
+        openSample(pageCount = 11)
+        assertEquals(Phase.DECK, controller.state.value.phase)
+
+        // The blank veil is a flag-only overlay; switching it on must not block
+        // the same Flip -> reduce -> render-request channel that the W1 side
+        // hot zones use while the veil is up (the overlay lets pointers through).
+        controller.dispatch(SlideIntent.ToggleBlankVeil)
+        assertTrue(controller.state.value.blankVeil)
+
+        val requestsBeforeFlip = renderer.requests.size
+        controller.dispatch(SlideIntent.Flip(delta = 1, source = InputSource.KEYBOARD))
+
+        val state = controller.state.value
+        assertTrue("veil flag stays on after paging", state.blankVeil)
+        assertEquals(1, state.currentIndex)
+        assertTrue(state.pageStates[1] is PageLoad.Ready)
+        assertEquals(requestsBeforeFlip + 1, renderer.requests.size)
+        assertEquals(1, renderer.requests.last().index)
+    }
+
+    @Test
     fun handleBackFollowsConfirmResumeSettingsPresenterPriority() {
         assertFalse(controller.handleBack())
 

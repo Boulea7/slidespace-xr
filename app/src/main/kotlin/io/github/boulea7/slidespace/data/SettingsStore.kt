@@ -71,6 +71,7 @@ class SettingsStore(
         root.put("subtitleEnabled", settings.subtitleEnabled)
         root.put("guideBarDismissed", settings.guideBarDismissed)
         root.put("onboardingDone", settings.onboardingDone)
+        root.put("veilRiskAcknowledged", settings.veilRiskAcknowledged)
         root.put("updatedAtEpochMs", clock.currentTimeMillis())
         json.writeRawAtomic(settingsFile(), root.toString())
         writeCount++
@@ -107,6 +108,9 @@ class SettingsStore(
                 subtitleEnabled = root.optBoolean("subtitleEnabled", false),
                 guideBarDismissed = root.optBoolean("guideBarDismissed", false),
                 onboardingDone = root.optBoolean("onboardingDone", false),
+                // schemaVersion stays 1: missing key on older files defaults to
+                // false, so the first blank-veil use shows the risk row.
+                veilRiskAcknowledged = root.optBoolean("veilRiskAcknowledged", false),
             ).normalized()
         } catch (failure: Exception) {
             null

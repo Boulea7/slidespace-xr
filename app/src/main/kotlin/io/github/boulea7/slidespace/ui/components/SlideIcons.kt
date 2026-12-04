@@ -378,4 +378,38 @@ object SlideIcons {
             }
         }
     }
+
+    /**
+     * Blank veil (S10): a rounded slide frame covered by a sheer veil whose
+     * parallel diagonal fold creases distinguish it from the Spotlight lamp
+     * and the Laser wand. Original vector glyph, no emoji / third-party art.
+     */
+    val BlankVeil: ImageVector by lazy {
+        builder("SlideBlankVeil") {
+            // Rounded slide frame.
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.8f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(5.5f, 5.5f)
+                lineTo(18.5f, 5.5f)
+                quadTo(20.5f, 5.5f, 20.5f, 7.5f)
+                lineTo(20.5f, 15.5f)
+                quadTo(20.5f, 17.5f, 18.5f, 17.5f)
+                lineTo(5.5f, 17.5f)
+                quadTo(3.5f, 17.5f, 3.5f, 15.5f)
+                lineTo(3.5f, 7.5f)
+                quadTo(3.5f, 5.5f, 5.5f, 5.5f)
+                close()
+            }
+            // Parallel veil fold creases.
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.6f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(7.2f, 8f)
+                lineTo(10.2f, 15f)
+                moveTo(12f, 8f)
+                lineTo(15f, 15f)
+                moveTo(16.8f, 8f)
+                lineTo(19.8f, 15f)
+            }
+        }
+    }
 }

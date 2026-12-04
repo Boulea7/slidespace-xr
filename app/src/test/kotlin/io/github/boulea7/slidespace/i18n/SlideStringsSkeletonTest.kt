@@ -112,6 +112,11 @@ class SlideStringsSkeletonTest {
         "aboutRepo",
         "legalBack",
         "settingsLanguageHint",
+        // S10 blank veil table (order matches the SlideCopy interface).
+        "blankVeilToggle",
+        "blankVeilOnHint",
+        "veilRisk",
+        "veilRiskAck",
     )
 
     @Test

@@ -23,7 +23,7 @@ SlideSpace 是面向 PICO Space Pro（PICO OS 6 / Spatial SDK 6.3.4）的**纯�
 - 全量中英双语（一个键表 + `I18nParityTest` 锁键集合与占位符），Manifest
   零 `uses-permission`、无 `INTERNET`，无账号/网络/统计 SDK。
 
-## 2. 范围：P0 十二项（已交付）与 P1 六项（未交付）
+## 2. 范围：P0 十二项（已交付）、S10 白纱（2026-12-05 交付）与 P1 剩余五项（未交付）
 
 P0 切片对应赛事中国区提交线，全部有代码与测试：
 
@@ -41,11 +41,13 @@ P0 切片对应赛事中国区提交线，全部有代码与测试：
 | S14 | 380 dp 设置子窗（语言/激光色/聚光半径/计时目标/字号/高对比/减动效/触觉/清数据/法律） | `ui/settings/SettingsSubwindow.kt`、`data/SettingsStore.kt` | `SettingsStoreTest`(6)、`SettingsScreenshotTest`(3)、`ManifestContractTest`(7) |
 | S16 | zh/en 全键表 parity、切换不重建 Activity | `i18n/`、`res/values*` | `I18nParityTest`(3)、`SlideStringsSkeletonTest`(6)、双语 Roborazzi 成对帧 |
 | S18 | 代码生成原创样片《10 分钟学会空间课件》 | `sample/SampleDeckContent.kt`（11 页）、`sample/SamplePdfBuilder.kt`（androidTest 编译门） | `SampleDeckContentTest`(7)（锁 10–12 页与内容 SHA）、`SamplePdfBuilderInstrumentedTest` |
+| S10 | 白纱遮屏（2026-12-05 交付，原 P1 六项之一提前落地）：`BlankVeilFill=#D1FFFFFF` 白纱 + 左上白色软渐变 + 1dp `EdgeLight` 圆角边框；覆盖层根节点无 `clickable`/`pointerInput`，事件穿透，遮屏中两侧翻页热区照常翻页；首次未确认风险时居中 `GlassStrong` 风险卡（Warning + `veilRisk` + `SlideGlassButton(veilRiskAck, Check)`），确认后持久化；已确认时下方居中非交互 `GlassPill` 提示 `blankVeilOnHint`；控制条聚光灯后新增 `SlideIconButton(SlideIcons.BlankVeil, …, selected=blankVeil)`，`B` 键等价 | `ui/audience/BlankVeil.kt`、`ui/audience/SlideCanvas.kt`（`veilVisible/veilRiskAcknowledged/onAcknowledgeRisk`）、`ui/audience/AudienceScreen.kt`（接 `state.blankVeil` 与 `settings.veilRiskAcknowledged`，确认走 `UpdateSettings`）、`ui/audience/AudienceControls.kt`、`ui/components/SlideIcons.kt`（原创 `BlankVeil` 24dp 线性图标：圆角画框 + 三道折痕）、`app/SlideState.kt`（`SlideSettings.veilRiskAcknowledged=false`）、`data/SettingsStore.kt`（键 `veilRiskAcknowledged`，`optBoolean` 默认 false，`SCHEMA_VERSION` 仍为 1）、`app/input/SlideKeyRouter.kt`（`KeyRoute.TOGGLE_BLANK_VEIL`，`KEYCODE_B`；`KEYCODE_K/KEYCODE_C -> NONE`）、`ui/input/SlideKeyBridge.kt`、`i18n/SlideStrings.kt`（4 键 zh/en 同序） | `BlankVeilScreenshotTest`（`real-window-audience-veil-zh.png` 已确认 2560×1440、`real-audience-veil-risk-zh.png` 风险卡，过尺寸/方差/近黑 <1% 门）、`SlideKeyRouterTest.bKeyRoutesToToggleBlankVeilAndKcStayReserved`（18 路由冻结清单）、`SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders`、`SettingsStoreTest` 往返 + 旧 schemaVersion 1 JSON 缺键默认 false、`InteractionFocusGuardTest.s10BlankVeilIsWired…`、`SlideStringsSkeletonTest` 键序 |
 
-**P1 六项（代码内核可能预留意图，但 P0 包无入口、无按钮、无键位注册，
-按切线纪律整组隐藏）**：S02 图片多选/文件夹树导入；S10 白纱遮屏；
-S11 书签面板（存储类 `BookmarkStore` 与 soak 驱动存在，UI 入口未挂）；
-S13 最近库首页卡片；S15 三步引导；S17 字幕条（本地 fake cue）。
+**P1 剩余五项（代码内核可能预留意图，但包内无入口、无按钮、无键位注册，
+按切线纪律整组隐藏）**：S02 图片多选/文件夹树导入；
+S11 书签面板（存储类 `BookmarkStore` 与 soak 驱动存在，UI 入口未挂；`K` 键预留 `NONE`）；
+S13 最近库首页卡片；S15 三步引导；S17 字幕条（本地 fake cue；`C` 键预留 `NONE`）。
+原 P1 六项中的 **S10 白纱遮屏已于 2026-12-05 交付**（见上表 S10 行与 §4/§8 证据）。
 
 **明确不在范围且无入口**：PPTX/Keynote 导入（README 指引先用
 PowerPoint/WPS/Keynote 导出 PDF）、3D 模型爆炸、云同步、在线分享、
@@ -73,8 +75,9 @@ PowerPoint/WPS/Keynote 导出 PDF）、3D 模型爆炸、云同步、在线分�
 - 窗口与工具：`P` 开关 W2；`S` 开设置（备注文本焦点时正常输入）；
   `T` 暂停/继续计时；`R` 重置当前段；按住 `L` 进入激光移动，方向键以
   0.02/次（Shift 0.08）移动归一化光点；`O` 在 NONE/LASER 间切换，
-  聚光灯由工具轨按钮选择；`Esc` 通用返回（文本焦点下也优先）。
-- P1 键 `B/K/C` 在 P0 切片由 `SlideKeyRouter` 显式不消费，测试锁定。
+  聚光灯由工具轨按钮选择；`B` 切换 S10 白纱遮屏（忽略长按重复；文本焦点时
+  交给编辑器），`K`/`C` 为书签/字幕预留、路由 `NONE`；`Esc` 通用返回
+  （文本焦点下也优先）。18 条 `KeyRoute` 由 `SlideKeyRouterTest` 冻结。
 - 手柄射线经 `ControllerRayMapping` 用 `LayoutCoordinates.localPositionOf`
   逆映射到画布归一化坐标（含 inset 补偿）；纯数学 `PointerMath` 覆盖
   四角/中心/越界/null 射线。
@@ -136,18 +139,22 @@ Boulea7（GitHub author），反馈与隐私 URL 均为
   （layer_0 内切圆 alpha=255；前标对卡片四边最小留白 15.0% ≥ 12%）。
 - `store/`：`icon-1024.png/.jpg`、`poster-2560x1440.jpg`、
   `square-poster-1024.jpg`、`detail-1..5.jpg`（均精确尺寸/体积过检），
-  `store/screens/` 51 张 PNG（47 张 `real-*.png` Roborazzi 真实内层树帧 +
-  4 张 WP1 `shell-*.png`）。物料由 `tools/make_app_icons.py` 与
-  `tools/make_store_assets.py`（Pillow 矢量/合成）生成，
-  `tools/check_assets.py` 台账 22/22 一致并与 `ASSET_CREDITS.md` 一一对应。
+  `store/screens/` 53 张 PNG（49 张 `real-*.png` Roborazzi 真实内层树帧，含
+  S10 白纱成对帧 `real-window-audience-veil-zh.png` /
+  `real-audience-veil-risk-zh.png`，+ 4 张 WP1 `shell-*.png`）。物料由
+  `tools/make_app_icons.py` 与 `tools/make_store_assets.py`（Pillow 矢量/合成）
+  生成，`tools/check_assets.py` 台账 22/22 一致并与 `ASSET_CREDITS.md` 一一对应。
 
-## 8. 测试与验证证据（2026-12-04 本机离线复跑）
+## 8. 测试与验证证据（2026-12-04 基线；2026-12-05 S10 增量复跑）
 
-- `./gradlew --offline testDebugUnitTest assembleRelease`：**243 个 JVM 测试、
-  46 个测试类，0 failures / 0 errors / 0 skipped**；release APK 构建成功。
-  覆盖纯内核、存储、导入、缓存、控制器、键位、i18n parity、Manifest 契约、
-  法律资产、空间触觉，以及 14 个 Roborazzi/Robolectric 截图测试类
-  （含 15 激光角点×三色像素断言、聚光 ρ=0.14/0.25 像素门、双语窗口/叶子树）。
+- `./gradlew --offline testDebugUnitTest assembleRelease`：**251 个 JVM 测试、
+  48 个测试类，0 failures / 0 errors / 0 skipped**（2026-12-05 S10 增量后实测；
+  2026-12-04 P0 基线为 243 个 / 46 类，Spec A 真实样片夹具艺术测试 +3，
+  S10 白纱 +5）；release APK 构建成功。覆盖纯内核、存储、导入、缓存、控制器、
+  键位、i18n parity、Manifest 契约、法律资产、空间触觉，以及 16 个
+  Roborazzi/Robolectric 截图测试类（含 15 激光角点×三色像素断言、聚光
+  ρ=0.14/0.25 像素门、双语窗口/叶子树、11 页真实样片艺术像素门与 S10 白纱
+  成对帧）。
 - `SoakSimulationTest`：固定双种子、`FakeClock` 每 tick 1000 ms、2700 tick
   （45 模拟分钟），驱动生产 `SlideController` + 真实 stores + 确定性导入夹具；
   双跑归一化动作日志 SHA-256 与计数一致；断言翻页 ≥240、指针移动 ≥200、
@@ -157,7 +164,8 @@ Boulea7（GitHub author），反馈与隐私 URL 均为
 - `assembleDebugAndroidTest` 编译通过（`SamplePdfBuilder` 确定性校验等
   instrumented 测试在真机/模拟器执行，本机不跑 adb）。
 - `node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .`
-  扫描 139 文件：**0 errors / 0 warnings**。
+  扫描 143 文件（含 S10 `BlankVeil.kt` 与 `BlankVeilScreenshotTest.kt`）：
+  **0 errors / 0 warnings**。
 - `python3 -I tools/vibelab_check.py .`（仓内 vendored 检查器，规则与
   Vibe Lab starter 一致；用 starter 检出的 `tools/vibelab_check.py <repo>`
   复跑结果相同）：

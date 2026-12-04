@@ -10,8 +10,9 @@ import java.io.File
  * WP7 interaction / visual structure guard (source-level; runtime hit dispatch
  * lives in Compose/PICO and is exercised by the Roborazzi frames). Locks the
  * ≥60dp hit-target contract, the no-near-black visual red line, the keyboard
- * bridge wiring and the P0 cut (no B/K/C routing, no bookmark/blank-veil/
- * subtitle P1 entries in the UI).
+ * bridge wiring and the cut line: S10 blank-veil (B) is now shipped and wired
+ * through the frozen router, while K/C stay reserved `NONE` and the bookmark /
+ * subtitle P1 entries remain hidden.
  */
 class InteractionFocusGuardTest {
 
@@ -100,29 +101,56 @@ class InteractionFocusGuardTest {
     }
 
     @Test
-    fun p0SourceHasNoBKCKeyRoutingAndNoP1UiEntries() {
-        // The frozen router intentionally leaves the P1 letter keys unconsumed.
+    fun s10BlankVeilIsWiredThroughRouterAndControlsWhileKcAndOtherP1EntriesStayHidden() {
+        // S10 ships the blank veil on B: the frozen router maps B to the new
+        // TOGGLE_BLANK_VEIL route; K/C remain reserved and route to NONE.
         val router = SourceFiles.mainFile("kotlin/io/github/boulea7/slidespace/app/input/SlideKeyRouter.kt")
             .readText(Charsets.UTF_8)
         assertTrue(
-            "B/K/C (white veil / bookmark / subtitle P1 keys) must route to NONE",
-            router.contains("KEYCODE_B, KEYCODE_K, KEYCODE_C -> KeyRoute.NONE"),
+            "B must route to TOGGLE_BLANK_VEIL after S10",
+            router.contains("KEYCODE_B -> KeyRoute.TOGGLE_BLANK_VEIL"),
+        )
+        assertTrue(
+            "K/C (bookmark/subtitle reserved keys) must still route to NONE",
+            router.contains("KEYCODE_K, KEYCODE_C -> KeyRoute.NONE"),
         )
 
-        // No UI surface may dispatch the P1-only intents (their controller seams
-        // remain for later packages but P0 hides every entry).
-        val p1Intents = listOf("SlideIntent.ToggleBookmark", "SlideIntent.ToggleBlankVeil", "SlideIntent.ToggleSubtitle")
+        // The veil intent is dispatched by the key bridge and mounted by the
+        // audience control bar; the overlay root is pointer-transparent (no
+        // clickable / pointerInput) so the side flip hot zones keep settling
+        // page turns while the veil is visible.
+        val bridge = readUi("input/SlideKeyBridge.kt")
+        assertTrue(
+            "key bridge must route TOGGLE_BLANK_VEIL to SlideIntent.ToggleBlankVeil",
+            bridge.contains("KeyRoute.TOGGLE_BLANK_VEIL") &&
+                bridge.contains("SlideIntent.ToggleBlankVeil"),
+        )
+        val controls = readUi("audience/AudienceControls.kt")
+        assertTrue(
+            "AudienceControls must mount the BlankVeil toggle button",
+            controls.contains("SlideIcons.BlankVeil") &&
+                controls.contains("SlideIntent.ToggleBlankVeil"),
+        )
+        val veil = readUi("audience/BlankVeil.kt")
+        assertTrue("BlankVeil.kt must declare the BlankVeilOverlay entry",
+            veil.contains("fun BlankVeilOverlay("))
+        assertFalse("BlankVeil overlay root must not be clickable (events pass through)",
+            veil.contains("clickable"))
+        assertFalse("BlankVeil overlay must not install pointerInput",
+            veil.contains("pointerInput"))
+
+        // The remaining P1-only intents stay unwired across every UI source
+        // (their controller seams remain for later packages but no entry mounts).
+        val remainingP1Intents = listOf("SlideIntent.ToggleBookmark", "SlideIntent.ToggleSubtitle")
         allUiSources().forEach { file ->
             val text = file.readText(Charsets.UTF_8)
-            p1Intents.forEach { intent ->
+            remainingP1Intents.forEach { intent ->
                 assertFalse("${file.name} must not wire the P1 intent $intent", text.contains(intent))
             }
         }
 
-        // The audience capsule must not render the P1 chrome buttons.
-        val controls = readUi("audience/AudienceControls.kt")
+        // The audience capsule keeps bookmark / subtitle chrome hidden.
         assertFalse("AudienceControls must not reference a bookmark entry", controls.contains("Bookmark"))
-        assertFalse("AudienceControls must not reference a blank-veil entry", controls.contains("BlankVeil"))
         assertFalse("AudienceControls must not reference a subtitle entry", controls.contains("Subtitle"))
     }
 

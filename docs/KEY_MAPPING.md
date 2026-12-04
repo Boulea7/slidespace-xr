@@ -23,8 +23,9 @@
 | 松开 `L` | `LASER_MOVE_END` | 结束激光移动保持（光点按 3 秒淡出规则处理） |
 | 激光保持中 `↑/↓/←/→`（含 DPAD） | `MOVE_UP/DOWN/LEFT/RIGHT` | 每次移动归一化步长 0.02；按住 `Shift` 为 0.08；结果夹紧到 `[0,1]` |
 | `O` | `TOGGLE_POINTER` | 指针工具在 `NONE` 与 `LASER` 间切换；`SPOTLIGHT` 由工具轨按钮选择 |
+| `B` | `TOGGLE_BLANK_VEIL` | S10 白纱遮屏开关：白色遮罩为纯绘制层、无 `clickable`/`pointerInput`，事件穿透到两侧翻页热区，遮屏中仍可翻页；首次使用且未确认风险时居中弹出强光提示卡，点「知道了，不再提示」后写入 `settings.veilRiskAcknowledged`（schemaVersion 仍为 1，旧 JSON 缺键默认 `false`） |
+| `K` / `C` | `NONE`（预留） | 书签等后续功能键在当前切口中故意不消费；`B` 已从该预留组拆出 |
 | `Esc` | `BACK` | 通用返回：关闭设置/子窗或返回；即使焦点在文本框也优先 |
-| `B` / `K` / `C` | `NONE`（P1 预留） | 白纱/书签等 P1 功能键在 P0 切口中故意不消费 |
 
 备注编辑器内的 `Ctrl/Cmd+S` 由文本编辑层处理为立即保存（绕过 500ms 防抖）；
 全局路由在 `textFocused` 时把除 `Esc` 外的按键交给编辑器。
@@ -55,7 +56,14 @@
 ## 测试对应
 
 - 键位仲裁：`SlideKeyRouterTest`（含自动重复、文本焦点、L 保持 + DPAD、
-  Shift 步长、Esc 优先级）。
+  Shift 步长、Esc 优先级、`B -> TOGGLE_BLANK_VEIL` 与 `K/C -> NONE`
+  预留拆分、18 条路由冻结清单）。
+- S10 白纱像素契约：`BlankVeilScreenshotTest` 产出
+  `real-window-audience-veil-zh.png`（已确认风险，2560×1440，底部
+  非交互提示胶囊 + 控制条选中态 BrandInk 按钮）与
+  `real-audience-veil-risk-zh.png`（未确认，居中 GlassStrong 风险卡）；
+  `SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders` 锁定
+  遮屏中翻页仍推进并请求渲染。
 - 激光/聚光像素契约：`LaserCanvasScreenshotTest`（5 位置 × 3 颜色 = 15
   帧）、`SpotlightCanvasScreenshotTest`（ρ=0.14/0.25）。
 - 45 分钟 soak：`SoakSimulationTest` 以确定性动作序列覆盖 L 键等价的

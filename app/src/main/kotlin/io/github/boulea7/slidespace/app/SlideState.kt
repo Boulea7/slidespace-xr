@@ -55,6 +55,8 @@ data class SlideSettings(
     val subtitleEnabled: Boolean = false,
     val guideBarDismissed: Boolean = false,
     val onboardingDone: Boolean = false,
+    /** S10 blank-veil first-use risk acknowledgement (persisted; default false). */
+    val veilRiskAcknowledged: Boolean = false,
 ) {
 
     /** Return a copy with every constrained field normalized to its contract. */

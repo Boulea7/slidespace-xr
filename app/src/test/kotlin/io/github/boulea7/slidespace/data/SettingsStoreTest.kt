@@ -43,6 +43,7 @@ class SettingsStoreTest {
             subtitleEnabled = true,
             guideBarDismissed = true,
             onboardingDone = true,
+            veilRiskAcknowledged = true,
         )
 
         store.save(settings)
@@ -59,6 +60,7 @@ class SettingsStoreTest {
         assertTrue(loaded.subtitleEnabled)
         assertTrue(loaded.guideBarDismissed)
         assertTrue(loaded.onboardingDone)
+        assertTrue(loaded.veilRiskAcknowledged)
 
         val raw = File(json.rootDir, SettingsStore.SETTINGS_FILE).readText(Charsets.UTF_8)
         val root = org.json.JSONObject(raw)
@@ -66,6 +68,23 @@ class SettingsStoreTest {
         assertEquals("EN", root.getString("language"))
         assertEquals(0xFF0B6E6EL, root.getLong("laserColorArgb"))
         assertTrue(root.getBoolean("onboardingDone"))
+        assertTrue(root.getBoolean("veilRiskAcknowledged"))
+    }
+
+    @Test
+    fun veilRiskAcknowledgementDefaultsFalseForLegacySettingsJson() {
+        // A schemaVersion 1 file written before the S10 key must parse with the
+        // new flag at its default (the first blank-veil use shows the risk row).
+        val legacy = """
+            {"schemaVersion":1,"language":"ZH","laserColorArgb":4295022957,
+             "spotRadiusFraction":0.14,"timerTargetSeconds":60,"textScale":1.0,
+             "highContrast":false,"reduceMotion":false,"hapticsEnabled":true,
+             "subtitleEnabled":false,"guideBarDismissed":false,"onboardingDone":false,
+             "updatedAtEpochMs":0}
+        """.trimIndent()
+        File(json.rootDir, SettingsStore.SETTINGS_FILE).writeText(legacy, Charsets.UTF_8)
+        val loaded = SettingsStore(json, clock, debouncer = null).load()
+        assertFalse(loaded.veilRiskAcknowledged)
     }
 
     @Test

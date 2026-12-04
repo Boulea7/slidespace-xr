@@ -52,16 +52,20 @@ on every side of the glass card.
 
 ## Real Compose screenshot frames (`store/screens/`)
 
-The `store/screens/` directory holds 51 committed PNG frames at WP9: 47
+The `store/screens/` directory holds 53 committed PNG frames at WP9/S10: 49
 `real-*.png` deterministic Roborazzi/Robolectric renders of SlideSpace's OWN
 plain Compose leaf trees and screens, plus 4 WP1 `shell-*.png` window-shell
 gates. They are produced by `./gradlew --offline :app:recordStoreScreens` with
 `store.screens.dir=store/screens`. They include the WP1–WP8 window/leaf frames
 and the WP9 `real-laser-*` (15 corner/colour pixel-gate frames),
 `real-spotlight-r014/r025`, `real-leaf-*` token/UiKit/Confirm/Timer/Settings
-sheets and `real-window-audience/presenter-zh/en` bilingual window frames.
-Every frame is an original rendering of the project's own UI code and tokens;
-no device screenshot, no third-party image and no competitor material is used.
+sheets and `real-window-audience/presenter-zh/en` bilingual window frames, plus
+the S10 blank-veil pair `real-window-audience-veil-zh.png` (risk acknowledged:
+lower-middle non-interactive hint pill and the selected solid BrandInk veil
+button) and `real-audience-veil-risk-zh.png` (first-use centered GlassStrong
+risk card with the acknowledge button). Every frame is an original rendering of
+the project's own UI code and tokens; no device screenshot, no third-party image
+and no competitor material is used.
 The plain `testDebugUnitTest` task writes the same frames under
 `app/build/store-screens/` and runs pixel assertions on the WP9 canvas frames.
 

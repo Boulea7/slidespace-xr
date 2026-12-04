@@ -63,6 +63,12 @@ fun SlideCanvas(
     modifier: Modifier = Modifier,
     /** True while the keyboard L laser-move hold is active (drives full brightness). */
     laserMoveHeld: () -> Boolean = { false },
+    /** S10 blank veil painted over the paper; the overlay is pointer-transparent. */
+    veilVisible: Boolean = false,
+    /** Whether the first-use bright-veil risk row has been acknowledged. */
+    veilRiskAcknowledged: Boolean = true,
+    /** Persist the risk acknowledgement (wired to UpdateSettings by AudienceScreen). */
+    onAcknowledgeRisk: () -> Unit = {},
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
@@ -176,6 +182,17 @@ fun SlideCanvas(
                 },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
+
+            // S10 blank veil is the topmost paper child but paints only (no
+            // pointer modifiers), so the side flip hot zones and the central
+            // laser slot keep settling page turns while the veil is visible.
+            if (veilVisible) {
+                BlankVeilOverlay(
+                    copy = copy,
+                    riskAcknowledged = veilRiskAcknowledged,
+                    onAcknowledgeRisk = onAcknowledgeRisk,
+                )
+            }
         }
     }
 }

@@ -296,8 +296,12 @@ SlideSpace 自身界面与 S18 原创样片）：
    收尾字幕「MIT 开源 · 零权限无 INTERNET · 完全离线 · github.com/Boulea7/slidespace-xr」。
    若 R6 已完成，可加 5–10 s 证据镜头：force-stop 后重开出现续播卡、备注仍在。
 
-P1 镜头（白纱一键恢复 `B`、书签、图片多选/文件夹、字幕 cue）在 P1 包补齐并
-通过追加 soak 轮后加入同一脚本。
+P1 镜头中，**白纱一键恢复 `B`（S10）已于 2026-12-05 交付**：控制条白纱按钮 +
+`B` 键 + 首次风险确认持久化，并有 `BlankVeilScreenshotTest` 两张 2560×1440
+像素门帧（`real-window-audience-veil-zh.png`、`real-audience-veil-risk-zh.png`）
+与 `SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders` 锁定遮屏翻页；
+真机手感与 Spatial 组合行为仍按 R1–R6 追加轮验收。书签、图片多选/文件夹、
+字幕 cue 仍在 P1 包补齐并通过追加 soak 轮后加入同一脚本。
 
 报告模板：[`soak-slidespace-template.md`](soak-slidespace-template.md)
 （复制为 `docs/soak-slidespace-<YYYYMMDD>.md`；设备序列号/账号/内网标识脱敏，

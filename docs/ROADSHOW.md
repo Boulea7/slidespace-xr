@@ -14,8 +14,9 @@
 | 0:50–1:30 | W1 观众窗：四通道等价翻页 | W1 画布连翻：键盘 `→/Space` 连翻 5 页、`Home/End` 跳首末；手柄射线点右热区+扳机；（真机）注视热区捏合 | 「翻页有四条等价通道：注视捏合、手柄射线扳机、触屏、物理键盘——它们分发同一个 intent、同一个纯 Kotlin 状态机。连翻 100 页页码单调，W1/W2 永远一致。按钮热区 ≥60dp。」 | `SlideKeyRouterTest`(13)、`SlideControllerTest`(25)、`PointerMathTest`(11)；键位表 `docs/KEY_MAPPING.md`；`detail-2.jpg` |
 | 1:30–2:05 | 激光与聚光：把注意力带到一页 | 切激光工具：键盘按住 `L`+方向键移动（Shift 粗调），或手柄按住扳机拖动；切三色；开聚光（`O`/工具按钮）拖半径 | 「激光三色是品牌青、暖红、琥珀，12dp 柔光晕加 2dp 实芯，松手 3 秒淡出；聚光灯半径 8%–25% 可调，圈外用浅白玻璃压暗——**全程没有黑纱、没有黑边**。这些颜色和 15 个角点帧有像素级测试锁定。」 | `LaserCanvasScreenshotTest`（5 位置×3 色）、`SpotlightCanvasScreenshotTest`（ρ=0.14/0.25）；`detail-4.jpg`；`real-laser-*.png` |
 | 2:05–2:40 | W2 演讲者窗：备注、计时、缩略图 | 按 `P` 开 W2；在备注编辑器输入几行（或展示已保存备注）；指计时卡 00:42/目标 60s；点缩略图第 5 页跳转；演示超时变色帧 | 「按 P 呼出第二窗口：当前页、下一页预览、多行备注（停笔 500ms 自动原子落盘，Ctrl+S 立即存，force-stop 不丢）、单页 dwell 计时，超时变红并显示『已超时 N 秒』加触觉节拍；底部 12 页缩略图条可跳转。关 W2 不影响放映。」 | `PresenterLeafScreenshotTest`、`NotesStoreTest`(7)、`DwellTimerTest`(7)、`TimerCardScreenshotTest`、`detail-3.jpg`；超时帧 `real-leaf-timer-overtime-zh.png` |
-| 2:40–2:55 | 设置与双语 | 开设置（`S` 或齿轮）；语言切 English，两个窗口即时重组；展示零权限/法律行 | 「380dp 设置子窗：中英一键切换、三档字号、高对比玻璃、减少动效、触觉开关、激光色与聚光半径、清除全部数据二次确认；MIT 许可、隐私政策、第三方声明都随包。」 | `I18nParityTest`(3)、`SettingsScreenshotTest`(3)、`LegalAssetsTest`(4)；`detail-5.jpg`（zh/en 成对） |
-| 2:55–3:00 | 收尾：工程证据与诚实边界 | 切到仓库 README/CI 或测试输出 | 「243 个 JVM 测试全绿、45 分钟确定性浸泡双跑哈希一致、spatial-lint 0 错误、Vibe Lab 检查 0 FAIL、R1001 三层图标过官方校验、MIT 开源。真机 30 分钟 soak 清单已备好，由我在 Space Pro 上执行并归档。谢谢。」 | 本文件第 3 节映射；`docs/SOAK_CHECKLIST.md`；`vibelab.yaml` |
+| 2:40–2:52 | **S10 白纱遮屏：一键遮罩 + 强光风险确认** | 按 `B`（或点控制条聚光灯后的白纱按钮）→ 全屏纯白纱、底层文字洗到不可读；白纱中按 `→` 连翻，页码仍单调前进；首次弹出居中风险卡，点「知道了，不再提示」；再按 `B` 恢复，重开只见下方提示胶囊 | 「白纱是纯白液态玻璃遮罩，不是黑幕：`#D1FFFFFF` 白层加左上软渐变和 1dp 品牌光边；首次使用提示暗光下高亮可能刺眼，确认一次后持久化（schemaVersion 不变、旧配置默认 false）。遮罩层不挂任何点击/指针事件，事件穿透到两侧翻页热区——**遮屏也能翻页**。`B` 与按钮、手柄等价；`K/C` 留给书签/字幕。」 | `BlankVeilScreenshotTest`（`real-window-audience-veil-zh.png` 已确认 2560×1440、`real-audience-veil-risk-zh.png` 风险卡，近黑 <1% 像素门）、`SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders`、`SlideKeyRouterTest.bKeyRoutesToToggleBlankVeilAndKcStayReserved`(14 例类)、`SettingsStoreTest`(7)；`docs/KEY_MAPPING.md` B 行 |
+| 2:52–2:58 | 设置与双语 | 开设置（`S` 或齿轮）；语言切 English，两个窗口即时重组；展示零权限/法律行 | 「380dp 设置子窗：中英一键切换、三档字号、高对比玻璃、减少动效、触觉开关、激光色与聚光半径、白纱风险确认、清除全部数据二次确认；MIT 许可、隐私政策、第三方声明都随包。」 | `I18nParityTest`(3)、`SettingsScreenshotTest`(3)、`LegalAssetsTest`(4)；`detail-5.jpg`（zh/en 成对） |
+| 2:58–3:00 | 收尾：工程证据与诚实边界 | 切到仓库 README/CI 或测试输出 | 「251 个 JVM 测试全绿（48 个测试类）、45 分钟确定性浸泡双跑哈希一致、spatial-lint 143 文件 0 错误、Vibe Lab 检查 0 FAIL、R1001 三层图标过官方校验、MIT 开源。真机 30 分钟 soak 清单已备好，由我在 Space Pro 上执行并归档。谢谢。」 | 本文件第 3 节映射；`docs/SOAK_CHECKLIST.md`；`vibelab.yaml` |
 
 ## 2. 演示前准备与运行手册
 
@@ -28,7 +29,9 @@
 3. 视觉兜底物料：离线打开 `store/detail-1..5.jpg` 与 `store/poster-2560x1440.jpg`
    （全部是真实 Compose 内层树渲染合成，非 AI 概念图）；准备
    `store/screens/real-window-audience-zh.png`、`real-window-presenter-zh.png`、
-   `real-leaf-settings-zh/en.png` 全屏查看。
+   `real-leaf-settings-zh/en.png` 全屏查看；S10 白纱用
+   `real-window-audience-veil-zh.png`（已确认提示胶囊）与
+   `real-audience-veil-risk-zh.png`（首次风险卡）兜底。
 4. 若现场有 Space Pro：提前把 W1/W2 摆到舒适位置，确认手柄电量与射线；
    把系统字号/亮度调好；关闭无关通知。
 
@@ -38,11 +41,15 @@
 2. `Tab` 到样片卡 → `Enter` 打开 11 页原创样片（走同一 PDF 渲染管线）。
 3. `→`/`Space` 翻页；`Home`/`End`；按住 `L` + 方向键移动激光，松开；
    `O` 切换激光工具；在设置里调聚光半径（或用已渲染的聚光帧展示）。
-4. `P` 开 W2 → `Tab` 进备注输入文字 → `Ctrl+S`（看到「已保存 · 时间」）；
+4. 按 `B` 开 S10 白纱：首次看居中强光风险卡 → 点「知道了，不再提示」
+   （或直接用已确认的 `real-window-audience-veil-zh.png`）；白纱中按
+   `→` 翻页，验证页码仍前进、白纱不挡事件；再按 `B` 恢复，重开只见下方
+   提示胶囊。
+5. `P` 开 W2 → `Tab` 进备注输入文字 → `Ctrl+S`（看到「已保存 · 时间」）；
    `T` 暂停计时、`R` 重置；`Tab` 到缩略图条，方向键移焦 + `Enter` 跳转。
-5. `S` 开设置 → `Tab` 到语言 English → `Enter`，观察两窗文案即时变英文；
+6. `S` 开设置 → `Tab` 到语言 English → `Enter`，观察两窗文案即时变英文；
    `Esc` 关闭。
-6. 全程可切飞行模式；最后展示仓库与 `PRIVACY.md`。
+7. 全程可切飞行模式；最后展示仓库与 `PRIVACY.md`。
 
 ### 2.3 输入兜底矩阵（与 `docs/KEY_MAPPING.md` 一致）
 
@@ -56,6 +63,7 @@
 | 计时 | 计时卡按钮 | 射线+扳机 | `T` 暂停、`R` 重置 |
 | 激光移动 | 注视落点+捏合按住 | 射线瞄准、按住扳机 | 按住 `L` + 方向键（Shift 大步） |
 | 聚光 | 工具按钮+注视移动 | 射线移动；设置滑块 | `O` 切换；方向键移动 |
+| S10 白纱遮屏 | 控制条白纱按钮（选中 BrandInk 实底） | 射线点白纱按钮 | `B` 开关（长按重复抑制；文本焦点时归编辑器）；首次风险卡确认后持久化 |
 
 ## 3. 官方评分项 → 代码证据映射（只列已存在的东西）
 
@@ -66,9 +74,9 @@
 | --- | --- | --- |
 | **创新（25）** | ① 「双窗分工」的空间演讲闭环：W1 观众 16:9 白画布与 W2 演讲台同状态流（`ui/SlideRoot.kt`、`ui/presenter/PresenterScreen.kt`），不是把手机 PDF 投屏。② 四通道等价意图架构：纯 Kotlin `SlideController` + 封闭 intent，凝视/手柄/键盘/指针同路（`app/input/SlideKeyRouter.kt`、`ui/audience/ControllerRayMapping.kt`、`domain/PointerMath.kt`）。③ 激光/聚光空间注意力工具：三色像素门 + EvenOdd 浅白玻璃聚光（`LaserCanvas.kt`、`SpotlightCanvas.kt`）。④ 零权限全离线 + SHA-256 私有库 + 原子 JSON 损坏恢复。⑤ 确定性 45 分钟双种子浸泡（`SoakSimulationTest`）。 | 节拍 1–4；尤其双窗同页同步、激光落点、键盘兜底 |
 | **界面视觉（15）** | 纯白液态玻璃令牌体系 `tokens/SlideTokens.kt`（Paper1 `#F8FCFC`、品牌深青墨 `#0B534D` 白字主按钮、浅 hairline 分隔、半透白玻璃）；`slideGlassSurface`/`slideHitTarget` 统一材质与 ≥60dp 目标；原创 `SlideIcons` ImageVector；R1001 三层立体图标过官方 `make_icon --check` FAIL=0；5 张 2560×1440 详情图与海报全部由真实 Roborazzi 帧合成、逐张人工读图无裁切/黑边；截图近黑像素门 <1%。 | 真机/帧的白玻璃质感、无黑边；`store/detail-1..5.jpg`；图标 |
-| **交互体验（15）** | 至少两个窗口（W1+W2）加 380dp 设置子窗；每动作键盘/手柄兜底（`KEY_MAPPING.md` + `SlideKeyRouterTest` 覆盖重复事件/文本焦点让位/P1 键不消费）；手柄射线逆映射有 `ControllerRayMappingTest`；四档触觉 cue 且可关、静默降级（`SlideSpatialHapticsTest`、`HapticPortTest`）；三档字号、高对比玻璃、减少动效；双语即时切换不重建 Activity。 | 节拍 2–5 的键盘全流程；手柄/凝视真机环节（若已彩排） |
+| **交互体验（15）** | 至少两个窗口（W1+W2）加 380dp 设置子窗；每动作键盘/手柄兜底（`KEY_MAPPING.md` + `SlideKeyRouterTest` 覆盖重复事件/文本焦点让位；S10 白纱 `B` 已接通、`K/C` 预留 NONE）；手柄射线逆映射有 `ControllerRayMappingTest`；四档触觉 cue 且可关、静默降级（`SlideSpatialHapticsTest`、`HapticPortTest`）；三档字号、高对比玻璃、减少动效；双语即时切换不重建 Activity；S10 白纱覆盖层指针透传，遮屏中翻页热区照常工作（`BlankVeilScreenshotTest`、`SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders`）。 | 节拍 2–5 的键盘全流程；S10 按 B 遮屏/翻页/风险确认；手柄/凝视真机环节（若已彩排） |
 | **功能设计（25）** | P0 十二项全交付：PDF SAF/分享导入与哈希去重（`DeckImporterTest` 9 例）、W1 翻页/热区/续播卡、W2 备注防抖落盘（`.bak`/`.corrupt`）、dwell 计时与超时、激光/聚光、缩略图跳转与 48/16MB 字节缓存（`PageCacheTest`、`RenderWidthPolicyTest`）、续播、设置全项、zh/en parity、11 页原创样片。错误分级内联（损坏 PDF/单页失败/存储不可写）不崩。 | 节拍 2、4、5；可应要求跑测试或看代码 |
-| **完成度（10）** | 本机复跑 `testDebugUnitTest assembleRelease`：243 JVM 测试 0 失败；CI 四 Gradle 任务 + spatial-lint（139 文件 0/0）+ Python 工具 53 测试 + vibelab checker（PASS 25/WARN 1/FAIL 0）+ 资产台账 22/22 + IP/泄漏/许可门禁；APK 24.6MiB、arm64-v8a、16KB 对齐、zipalign 通过；MIT LICENSE、`THIRD_PARTY_NOTICES.md`、`PRIVACY.md`（zh+en）、应用内法律三件套齐全。诚实列出真机 soak/PPTX/P1 未完成项。 | 展示测试数与 CI；主动说明验证边界 |
+| **完成度（10）** | 本机复跑 `testDebugUnitTest assembleRelease`：**251 JVM 测试（48 类）0 失败**（P0 基线 243/46 + Spec A 真实样片艺术测试 3 + S10 白纱 5）；CI 四 Gradle 任务 + spatial-lint（143 文件 0/0）+ Python 工具 53 测试（1 跳过）+ vibelab checker（PASS 25/WARN 1 gitignored local.properties/FAIL 0）+ 资产台账 22/22、`store/screens/` 49 张 real 帧 + IP/泄漏/许可门禁；APK 约 24.5MiB、arm64-v8a、16KB 对齐、zipalign 通过；MIT LICENSE、`THIRD_PARTY_NOTICES.md`、`PRIVACY.md`（zh+en）、应用内法律三件套齐全。诚实列出真机 soak/PPTX/P1 剩余五项未完成项；S10 白纱已交付。 | 展示测试数与 CI；现场按 B 演示 S10；主动说明验证边界 |
 | **路演（10）** | 本套件：3 分钟脚本表（第 1 节）、准备与运行手册（第 2 节）、评分映射（本节）、10 问 10 答（第 4 节）、现场可展示清单（第 5 节）；README 中英双语含构建/测试/验证状态；`docs/SOAK_CHECKLIST.md` 含 30 分钟协议与风险→代码表。 | 按表走场；兜底路径提前彩排 |
 
 ## 4. 十个评委问题与诚实回答
@@ -152,12 +160,13 @@ Pillow 矢量原语绘制（白→冷灰渐变底、品牌青光池、纯白玻�
 `ASSET_CREDITS.md` 的一一台账。无第三方图标包、字体打包或竞品素材。
 
 **Q10：项目的工程质量和后续计划？**
-46 个测试类 243 个 JVM 测试全绿，CI 跑测试/三个 APK 任务/spatial-lint/
-Python 工具/清单与资产门禁/IP 与泄漏扫描；提交均为无尾注 conventional
-commits。后续 P1 六项（图片文件夹导入、白纱、书签、最近库、三步引导、
+48 个测试类 251 个 JVM 测试全绿（2026-12-05 S10 增量后实测），CI 跑测试/三个 APK 任务/spatial-lint（143 文件 0/0）/
+Python 工具 53 测试/清单与资产门禁/IP 与泄漏扫描；提交均为无尾注 conventional
+commits。后续 P1 剩余五项（图片文件夹导入、书签、最近库、三步引导、
 字幕）已在 SPEC 排到 2027-02-01 全量线，每项都要过同一套测试与 soak 门禁；
-PPTX 转换、3D 爆炸、云同步继续明确不做或仅评估。仓库地址
-`https://github.com/Boulea7/slidespace-xr`，欢迎 Issues。
+原 P1 六项中的 **S10 白纱遮屏已在本次交付**（B 键 + 控制条按钮 + 首次风险
+确认 + 两张像素门帧）。PPTX 转换、3D 爆炸、云同步继续明确不做或仅评估。
+仓库地址 `https://github.com/Boulea7/slidespace-xr`，欢迎 Issues。
 
 ## 5. 现场可展示清单（things to show live）
 
@@ -170,6 +179,10 @@ PPTX 转换、3D 爆炸、云同步继续明确不做或仅评估。仓库地址
 - [ ] `P` 开 W2：备注输入与 Ctrl+S「已保存」、计时暂停/重置、超时变色、
       缩略图跳转；W2 开关 30 次窗口数恒定。
 - [ ] 设置切 English 即时双语；字号三档；触觉开关。
+- [ ] 按 `B`（或点控制条白纱按钮）开 S10 白纱：首次出居中风险卡 → 点
+      「知道了，不再提示」→ 变为下方非交互提示胶囊；白纱中按 `→` 翻页仍
+      推进、白纱不挡事件；控制条白纱按钮为 BrandInk 选中实底 + 白 glyph；
+      再按 `B` 恢复；重启后确认状态已持久化（`veilRiskAcknowledged`）。
 - [ ] 设置 → 清除全部数据 → 二次确认 → 空库重建。
 
 **无需头显即可展示（仓库内证据）**
@@ -180,11 +193,15 @@ PPTX 转换、3D 爆炸、云同步继续明确不做或仅评估。仓库地址
       `real-window-presenter-zh.png`、`real-leaf-settings-zh/en.png`、
       `real-audience-home-zh.png`（空态）、`real-audience-import-zh.png`、
       `real-notes-empty-zh.png`、`real-legal-privacy-zh.png`（完整长帧）、
-      `real-laser-center-red.png` 等 15 帧、`real-spotlight-r014/r025.png`。
+      `real-laser-center-red.png` 等 15 帧、`real-spotlight-r014/r025.png`、
+      S10 白纱成对帧 `real-window-audience-veil-zh.png`（已确认提示胶囊 +
+      BrandInk 选中按钮）与 `real-audience-veil-risk-zh.png`（首次风险卡）。
 - [ ] 现场复跑（约分钟级，离线）：
-      `./gradlew --offline testDebugUnitTest`（243 测试）、
+      `./gradlew --offline testDebugUnitTest`（251 测试 / 48 类）、
+      `python3 -I tools/check_assets.py`（台账 22/22、`real_screens=49`）、
       `python3 -I tools/vibelab_check.py .`（FAIL 0；官方 starter 检查器同结果）、
-      `node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .`。
+      `node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .`
+      （143 文件 0/0）。
 - [ ] `docs/SPEC.md`（实际交付规格）、`docs/SOAK_CHECKLIST.md`（30 分钟协议 +
       风险→代码表）、`PRIVACY.md`（中英）、`THIRD_PARTY_NOTICES.md`、
       `ASSET_CREDITS.md`、`vibelab.yaml`。
