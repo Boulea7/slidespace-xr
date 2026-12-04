@@ -76,11 +76,12 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = LEGAL_QUALIFIERS, application = Application::class)
     fun realLegalPrivacyChinese() {
         ScreenshotCapture.capture(
             fileName = "real-legal-privacy-zh.png",
             expectedWidthPx = PresenterScreenFixtures.SETTINGS_WIDTH_PX,
-            expectedHeightPx = PresenterScreenFixtures.SETTINGS_HEIGHT_PX,
+            expectedHeightPx = LEGAL_HEIGHT_PX,
         ) {
             SettingsHost {
                 LegalScreen(
@@ -104,5 +105,13 @@ class SettingsScreenshotTest {
         ) {
             content()
         }
+    }
+
+    companion object {
+        // The bundled bilingual privacy document is longer than the 1480dp
+        // settings host; use a tall qualifier so the whole policy renders in
+        // one frame with no half-cut last line at the scroll fold.
+        const val LEGAL_QUALIFIERS: String = "w380dp-h3600dp-xhdpi"
+        const val LEGAL_HEIGHT_PX: Int = 3600 * 2
     }
 }

@@ -297,8 +297,10 @@ fun RepositoryRow(
                 fontSize = SlideTokens.MetaSize,
                 fontWeight = FontWeight.Normal,
                 color = SlideTokens.Ink3,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                // The full repository URL must stay readable in the 380dp
+                // settings/about row and in the legal index; wrap instead of
+                // ellipsizing so store frames never show a half-cut URL.
+                maxLines = 2,
             )
         }
         Icon(
