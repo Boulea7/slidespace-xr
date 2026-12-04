@@ -22,7 +22,82 @@ object PngProbe {
         val nearBlackFraction: Double,
     )
 
+    /** Decoded 8-bit PNG as packed ARGB ints (row-major, top-left origin). */
+    data class ArgbImage(val width: Int, val height: Int, val argb: IntArray) {
+        fun pixel(x: Int, y: Int): Int = argb[y * width + x]
+
+        fun red(pixel: Int): Int = PngProbe.red(pixel)
+        fun green(pixel: Int): Int = PngProbe.green(pixel)
+        fun blue(pixel: Int): Int = PngProbe.blue(pixel)
+
+        /** Luminance (Rec. 601) of one packed pixel. */
+        fun luma(pixel: Int): Double = PngProbe.luma(pixel)
+
+        /** Minimum of the R/G/B channels across every pixel (0 means a pure-black channel). */
+        fun minChannel(): Int {
+            var min = 255
+            for (p in argb) {
+                val m = minOf(PngProbe.red(p), PngProbe.green(p), PngProbe.blue(p))
+                if (m < min) min = m
+            }
+            return min
+        }
+    }
+
+    /** Red channel (0..255) of a packed ARGB pixel. */
+    fun red(pixel: Int): Int = (pixel shr 16) and 0xFF
+
+    /** Green channel (0..255) of a packed ARGB pixel. */
+    fun green(pixel: Int): Int = (pixel shr 8) and 0xFF
+
+    /** Blue channel (0..255) of a packed ARGB pixel. */
+    fun blue(pixel: Int): Int = pixel and 0xFF
+
+    /** Rec. 601 luminance of a packed ARGB pixel. */
+    fun luma(pixel: Int): Double =
+        0.299 * red(pixel) + 0.587 * green(pixel) + 0.114 * blue(pixel)
+
     fun stats(png: File, sampleStep: Int = 4, nearBlackLuma: Double = 24.0): Stats {
+        val image = decodeArgb(png)
+        val argb = image.argb
+        val width = image.width
+        val height = image.height
+
+        var count = 0L
+        var sum = 0.0
+        var sumSq = 0.0
+        var nearBlack = 0L
+        var y = 0
+        while (y < height) {
+            var x = 0
+            while (x < width) {
+                val pixel = argb[y * width + x]
+                val luma = image.luma(pixel)
+                sum += luma
+                sumSq += luma * luma
+                if (luma < nearBlackLuma) nearBlack++
+                count++
+                x += sampleStep
+            }
+            y += sampleStep
+        }
+        val mean = if (count == 0L) 0.0 else sum / count
+        val variance = if (count == 0L) 0.0 else max(0.0, sumSq / count - mean * mean)
+        return Stats(
+            width = width,
+            height = height,
+            meanLuma = mean,
+            varianceLuma = variance,
+            nearBlackFraction = if (count == 0L) 1.0 else nearBlack.toDouble() / count,
+        )
+    }
+
+    /**
+     * Decode an 8-bit non-interlaced RGBA/RGB/grayscale PNG (the output
+     * Roborazzi writes) into packed ARGB. Supports the same filter set as
+     * [stats]; used by the Canvas pixel-colour gates.
+     */
+    fun decodeArgb(png: File): ArgbImage {
         val bytes = png.readBytes()
         require(bytes.size > 8) { "PNG too small: ${png.absolutePath}" }
         // PNG signature.
@@ -89,37 +164,7 @@ object PngProbe {
             }
             previous = scan.copyOf()
         }
-
-        var count = 0L
-        var sum = 0.0
-        var sumSq = 0.0
-        var nearBlack = 0L
-        var y = 0
-        while (y < height) {
-            var x = 0
-            while (x < width) {
-                val pixel = argb[y * width + x]
-                val r = (pixel shr 16) and 0xFF
-                val g = (pixel shr 8) and 0xFF
-                val b = pixel and 0xFF
-                val luma = 0.299 * r + 0.587 * g + 0.114 * b
-                sum += luma
-                sumSq += luma * luma
-                if (luma < nearBlackLuma) nearBlack++
-                count++
-                x += sampleStep
-            }
-            y += sampleStep
-        }
-        val mean = if (count == 0L) 0.0 else sum / count
-        val variance = if (count == 0L) 0.0 else max(0.0, sumSq / count - mean * mean)
-        return Stats(
-            width = width,
-            height = height,
-            meanLuma = mean,
-            varianceLuma = variance,
-            nearBlackFraction = if (count == 0L) 1.0 else nearBlack.toDouble() / count,
-        )
+        return ArgbImage(width, height, argb)
     }
 
     private fun readInt(data: ByteArray, offset: Int): Int =
