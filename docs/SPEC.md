@@ -23,7 +23,7 @@ SlideSpace 是面向 PICO Space Pro（PICO OS 6 / Spatial SDK 6.3.4）的**纯�
 - 全量中英双语（一个键表 + `I18nParityTest` 锁键集合与占位符），Manifest
   零 `uses-permission`、无 `INTERNET`，无账号/网络/统计 SDK。
 
-## 2. 范围：P0 十二项（已交付）、S10 白纱（2026-12-05 交付）与 P1 剩余五项（未交付）
+## 2. 范围：P0 十二项（已交付）、S10 白纱与 S11 书签（2026-12-05 交付）与 P1 剩余四项（未交付）
 
 P0 切片对应赛事中国区提交线，全部有代码与测试：
 
@@ -42,12 +42,16 @@ P0 切片对应赛事中国区提交线，全部有代码与测试：
 | S16 | zh/en 全键表 parity、切换不重建 Activity | `i18n/`、`res/values*` | `I18nParityTest`(3)、`SlideStringsSkeletonTest`(6)、双语 Roborazzi 成对帧 |
 | S18 | 代码生成原创样片《10 分钟学会空间课件》 | `sample/SampleDeckContent.kt`（11 页）、`sample/SamplePdfBuilder.kt`（androidTest 编译门） | `SampleDeckContentTest`(7)（锁 10–12 页与内容 SHA）、`SamplePdfBuilderInstrumentedTest` |
 | S10 | 白纱遮屏（2026-12-05 交付，原 P1 六项之一提前落地）：`BlankVeilFill=#D1FFFFFF` 白纱 + 左上白色软渐变 + 1dp `EdgeLight` 圆角边框；覆盖层根节点无 `clickable`/`pointerInput`，事件穿透，遮屏中两侧翻页热区照常翻页；首次未确认风险时居中 `GlassStrong` 风险卡（Warning + `veilRisk` + `SlideGlassButton(veilRiskAck, Check)`），确认后持久化；已确认时下方居中非交互 `GlassPill` 提示 `blankVeilOnHint`；控制条聚光灯后新增 `SlideIconButton(SlideIcons.BlankVeil, …, selected=blankVeil)`，`B` 键等价 | `ui/audience/BlankVeil.kt`、`ui/audience/SlideCanvas.kt`（`veilVisible/veilRiskAcknowledged/onAcknowledgeRisk`）、`ui/audience/AudienceScreen.kt`（接 `state.blankVeil` 与 `settings.veilRiskAcknowledged`，确认走 `UpdateSettings`）、`ui/audience/AudienceControls.kt`、`ui/components/SlideIcons.kt`（原创 `BlankVeil` 24dp 线性图标：圆角画框 + 三道折痕）、`app/SlideState.kt`（`SlideSettings.veilRiskAcknowledged=false`）、`data/SettingsStore.kt`（键 `veilRiskAcknowledged`，`optBoolean` 默认 false，`SCHEMA_VERSION` 仍为 1）、`app/input/SlideKeyRouter.kt`（`KeyRoute.TOGGLE_BLANK_VEIL`，`KEYCODE_B`；`KEYCODE_K/KEYCODE_C -> NONE`）、`ui/input/SlideKeyBridge.kt`、`i18n/SlideStrings.kt`（4 键 zh/en 同序） | `BlankVeilScreenshotTest`（`real-window-audience-veil-zh.png` 已确认 2560×1440、`real-audience-veil-risk-zh.png` 风险卡，过尺寸/方差/近黑 <1% 门）、`SlideKeyRouterTest.bKeyRoutesToToggleBlankVeilAndKcStayReserved`（18 路由冻结清单）、`SlideControllerTest.flipWhileVeilActiveStillAdvancesAndRenders`、`SettingsStoreTest` 往返 + 旧 schemaVersion 1 JSON 缺键默认 false、`InteractionFocusGuardTest.s10BlankVeilIsWired…`、`SlideStringsSkeletonTest` 键序 |
+| S11 | 书签用户面（2026-12-05 交付，原 P1 六项之一）：后端 `data/BookmarkStore.kt` 原子 JSON 与 `SlideController.openDeckSession` 加载 `state.bookmarks`、`ToggleBookmark`（当前页）reduce+`persistBookmarks` 已锁定；本包新增 `SlideIntent.ToggleBookmarkAt(index)`（deck 非空时按任意 0-based index 增删、越界忽略、落盘 `bookmarks/<sha>.json`，当前页不变）；W2 标题栏 Close 前新增原创 `SlideIcons.Bookmark` 当前页开关（`selected=currentIndex in bookmarks`，BrandInk 实底白 glyph）与 `SlideIcons.BookmarkList` 面板按钮（书签非空时右上 18dp BrandInk 计数角标）；新增 `ui/presenter/BookmarkPanel.kt`（380dp 宽 / maxHeight 480dp `GlassStrong` 卡，头部图标+标题+Close，空态 `bookmarkPanelEmpty`，非空 `sorted()` 滚动行：BrandSoft tile+Bookmark 图标、`bookmarkRowLabel`、整行 `Role.Button` ≥60dp + 焦点上报 → `JumpTo(i)` 并关面板，尾部 Trash `SlideIconButton` 以 `deleteBookmarkA11y` 为描述 → `ToggleBookmarkAt(i)`）；`ThumbnailStrip.ThumbTile` TopEnd 20dp BrandInk 圆底 + 12dp InkOnBrand Bookmark 角标，语义追加 `bookmarkMarked`；`SlideKeyRouter` 新增第 19 条路由 `TOGGLE_BOOKMARK`（`KEYCODE_K`，重复抑制；文本焦点归编辑器），`KEYCODE_C` 仍 `NONE`；W2 `onBack` 包成面板开则先关面板（Esc 优先关面板）；6 个新键 zh/en 同序同占位符 | `ui/presenter/BookmarkPanel.kt`、`ui/presenter/PresenterScreen.kt`（`initialBookmarkPanelOpen` 测试接缝、面板叠层、Esc 包装）、`ui/presenter/ThumbnailStrip.kt`、`ui/components/SlideIcons.kt`（原创 `Bookmark` 缎带 + `BookmarkList`）、`app/SlideIntent.kt`、`app/SlideController.kt`、`app/input/SlideKeyRouter.kt`、`ui/input/SlideKeyBridge.kt`、`i18n/SlideStrings.kt`（6 键） | `BookmarkPanelScreenshotTest`（`real-leaf-bookmark-panel-zh/en.png` 840×1120）、`WindowInnerScreenshotTest.presenterBookmarkPanelChinese`（`real-window-presenter-bookmarks-zh.png` 2000×1520）、`ThumbnailStripScreenshotTest`（`real-thumb-strip-zh.png` 角标）、`SlideKeyRouterTest.kKeyTogglesBookmarkRoute` 与三处 K 断言改路由（19 路由冻结）、`SlideControllerTest.toggleBookmarkAtChangesArbitraryPageAndPersists` + 无 deck no-op、`InteractionFocusGuardTest.s11BookmarkSurfaceIsWired…`、`SlideStringsSkeletonTest` 键序；全部新帧 nearBlack=0 |
 
-**P1 剩余五项（代码内核可能预留意图，但包内无入口、无按钮、无键位注册，
+**P1 剩余四项（代码内核可能预留意图，但包内无入口、无按钮、无键位注册，
 按切线纪律整组隐藏）**：S02 图片多选/文件夹树导入；
-S11 书签面板（存储类 `BookmarkStore` 与 soak 驱动存在，UI 入口未挂；`K` 键预留 `NONE`）；
-S13 最近库首页卡片；S15 三步引导；S17 字幕条（本地 fake cue；`C` 键预留 `NONE`）。
-原 P1 六项中的 **S10 白纱遮屏已于 2026-12-05 交付**（见上表 S10 行与 §4/§8 证据）。
+S13 最近库首页卡片（`state.decks` 已按 lastOpened 排序、`OpenDeck`/
+`DeleteDeck`→确认→`dataClear.deleteDeckData`+`library.remove` 链路已通，
+但 HomeScreen 不读 `state.decks`、W1 无确认宿主、DECK 顶栏品牌不可点）；
+S15 三步引导；S17 字幕条（本地 fake cue；`C` 键预留 `NONE`）。
+原 P1 六项中的 **S10 白纱遮屏与 S11 书签用户面已于 2026-12-05 交付**
+（见上表 S10/S11 行与 §4/§8 证据）。
 
 **明确不在范围且无入口**：PPTX/Keynote 导入（README 指引先用
 PowerPoint/WPS/Keynote 导出 PDF）、3D 模型爆炸、云同步、在线分享、
@@ -76,8 +80,10 @@ PowerPoint/WPS/Keynote 导出 PDF）、3D 模型爆炸、云同步、在线分�
   `T` 暂停/继续计时；`R` 重置当前段；按住 `L` 进入激光移动，方向键以
   0.02/次（Shift 0.08）移动归一化光点；`O` 在 NONE/LASER 间切换，
   聚光灯由工具轨按钮选择；`B` 切换 S10 白纱遮屏（忽略长按重复；文本焦点时
-  交给编辑器），`K`/`C` 为书签/字幕预留、路由 `NONE`；`Esc` 通用返回
-  （文本焦点下也优先）。18 条 `KeyRoute` 由 `SlideKeyRouterTest` 冻结。
+  交给编辑器）；`K` 切换 S11 当前页书签（W2 标题栏书签按钮等价；书签面板
+  行跳转/删除走 `ToggleBookmarkAt`），`C` 为字幕预留、路由 `NONE`；`Esc`
+  通用返回（W2 书签面板打开时先关面板；文本焦点下也优先）。19 条
+  `KeyRoute` 由 `SlideKeyRouterTest` 冻结。
 - 手柄射线经 `ControllerRayMapping` 用 `LayoutCoordinates.localPositionOf`
   逆映射到画布归一化坐标（含 inset 补偿）；纯数学 `PointerMath` 覆盖
   四角/中心/越界/null 射线。
@@ -139,22 +145,25 @@ Boulea7（GitHub author），反馈与隐私 URL 均为
   （layer_0 内切圆 alpha=255；前标对卡片四边最小留白 15.0% ≥ 12%）。
 - `store/`：`icon-1024.png/.jpg`、`poster-2560x1440.jpg`、
   `square-poster-1024.jpg`、`detail-1..5.jpg`（均精确尺寸/体积过检），
-  `store/screens/` 53 张 PNG（49 张 `real-*.png` Roborazzi 真实内层树帧，含
+  `store/screens/` 56 张 PNG（52 张 `real-*.png` Roborazzi 真实内层树帧，含
   S10 白纱成对帧 `real-window-audience-veil-zh.png` /
-  `real-audience-veil-risk-zh.png`，+ 4 张 WP1 `shell-*.png`）。物料由
+  `real-audience-veil-risk-zh.png`、S11 书签帧
+  `real-leaf-bookmark-panel-zh/en.png` /
+  `real-window-presenter-bookmarks-zh.png`，+ 4 张 WP1 `shell-*.png`）。物料由
   `tools/make_app_icons.py` 与 `tools/make_store_assets.py`（Pillow 矢量/合成）
   生成，`tools/check_assets.py` 台账 22/22 一致并与 `ASSET_CREDITS.md` 一一对应。
 
-## 8. 测试与验证证据（2026-12-04 基线；2026-12-05 S10 增量复跑）
+## 8. 测试与验证证据（2026-12-04 基线；2026-12-05 S10/S11 增量复跑）
 
-- `./gradlew --offline testDebugUnitTest assembleRelease`：**251 个 JVM 测试、
-  48 个测试类，0 failures / 0 errors / 0 skipped**（2026-12-05 S10 增量后实测；
+- `./gradlew --offline testDebugUnitTest assembleRelease`：**258 个 JVM 测试、
+  49 个测试类，0 failures / 0 errors / 0 skipped**（2026-12-05 S11 增量后实测；
   2026-12-04 P0 基线为 243 个 / 46 类，Spec A 真实样片夹具艺术测试 +3，
-  S10 白纱 +5）；release APK 构建成功。覆盖纯内核、存储、导入、缓存、控制器、
+  S10 白纱 +5，S11 书签 +7：路由 1、控制器 2、焦点守卫 1、窗口帧 1、
+  书签面板类 2）；release APK 构建成功。覆盖纯内核、存储、导入、缓存、控制器、
   键位、i18n parity、Manifest 契约、法律资产、空间触觉，以及 16 个
   Roborazzi/Robolectric 截图测试类（含 15 激光角点×三色像素断言、聚光
-  ρ=0.14/0.25 像素门、双语窗口/叶子树、11 页真实样片艺术像素门与 S10 白纱
-  成对帧）。
+  ρ=0.14/0.25 像素门、双语窗口/叶子树、11 页真实样片艺术像素门、S10 白纱
+  成对帧与 S11 书签面板/窗口/角标帧，新帧 nearBlack 均为 0）。
 - `SoakSimulationTest`：固定双种子、`FakeClock` 每 tick 1000 ms、2700 tick
   （45 模拟分钟），驱动生产 `SlideController` + 真实 stores + 确定性导入夹具；
   双跑归一化动作日志 SHA-256 与计数一致；断言翻页 ≥240、指针移动 ≥200、

@@ -153,6 +153,10 @@ fun Modifier.slideKeyPreview(
             dispatch(SlideIntent.ToggleBlankVeil)
             true
         }
+        KeyRoute.TOGGLE_BOOKMARK -> {
+            dispatch(SlideIntent.ToggleBookmark)
+            true
+        }
         KeyRoute.BACK -> {
             onBack()
             true

@@ -35,9 +35,10 @@ import io.github.boulea7.slidespace.ui.presenter.PresenterScreenContent
  * no-op haptic port for deterministic frames.
  *
  * Outputs: `real-window-audience-zh.png` / `-en.png` (2560x1440) and
- * `real-window-presenter-zh.png` / `-en.png` (2000x1520), under
- * `store.screens.dir`. Every frame passes the shared capture gates and is
- * opened for visual inspection.
+ * `real-window-presenter-zh.png` / `-en.png` (2000x1520), plus the S11
+ * `real-window-presenter-bookmarks-zh.png` (2000x1520, bookmark panel open),
+ * under `store.screens.dir`. Every frame passes the shared capture gates and
+ * is opened for visual inspection.
  */
 @RunWith(RobolectricTestRunner::class)
 class WindowInnerScreenshotTest {
@@ -113,6 +114,29 @@ class WindowInnerScreenshotTest {
                 onDispatch = {},
                 imageProvider = StoreScreenFixtures.FixturePageImageProvider(),
                 haptics = NoopHapticPort,
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = PresenterScreenFixtures.PRESENTER_QUALIFIERS, application = Application::class)
+    fun presenterBookmarkPanelChinese() {
+        // S11: the W2 window with the bookmark list overlay open from the
+        // title-bar panel button (initialBookmarkPanelOpen seam). The zh
+        // fixture carries bookmarks {1,4,7}: three complete rows
+        // (pages 2/5/8) inside the 380dp GlassStrong card at TopEnd.
+        ScreenshotCapture.capture(
+            fileName = "real-window-presenter-bookmarks-zh.png",
+            expectedWidthPx = PresenterScreenFixtures.PRESENTER_WIDTH_PX,
+            expectedHeightPx = PresenterScreenFixtures.PRESENTER_HEIGHT_PX,
+        ) {
+            PresenterScreenContent(
+                state = PresenterScreenFixtures.presenterZh(),
+                copy = ZhCopy,
+                onDispatch = {},
+                imageProvider = StoreScreenFixtures.FixturePageImageProvider(),
+                haptics = NoopHapticPort,
+                initialBookmarkPanelOpen = true,
             )
         }
     }

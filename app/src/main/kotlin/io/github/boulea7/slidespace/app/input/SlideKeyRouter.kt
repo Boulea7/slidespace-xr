@@ -17,9 +17,11 @@ import io.github.boulea7.slidespace.domain.NormalizedPoint
  * - Space flips only when neither text nor a control has focus, otherwise it
  *   activates the focused Compose control via the focus chain;
  * - The S10 blank-veil key B is registered as [KeyRoute.TOGGLE_BLANK_VEIL];
- *   like every discrete action its auto-repeats are ignored. The P1 keys
- *   K (bookmark) and C (subtitle) stay unregistered and route to [KeyRoute.NONE]
- *   so there are no dead keys.
+ *   like every discrete action its auto-repeats are ignored. The S11 bookmark
+ *   key K is registered as [KeyRoute.TOGGLE_BOOKMARK] (toggles the current
+ *   page; the bookmark panel itself is opened from the W2 title bar). The P1
+ *   subtitle key C stays unregistered and routes to [KeyRoute.NONE] so there
+ *   are no dead keys.
  */
 enum class KeyRoute {
     FLIP_NEXT,
@@ -38,6 +40,7 @@ enum class KeyRoute {
     MOVE_RIGHT,
     TOGGLE_POINTER,
     TOGGLE_BLANK_VEIL,
+    TOGGLE_BOOKMARK,
     BACK,
     NONE,
 }
@@ -160,10 +163,11 @@ object SlideKeyRouter {
             KEYCODE_R -> KeyRoute.TIMER_RESET
             KEYCODE_L -> KeyRoute.LASER_MOVE_BEGIN
             KEYCODE_O -> KeyRoute.TOGGLE_POINTER
-            // S10: B toggles the blank veil. K (bookmark) and C (subtitle)
-            // remain reserved P1 keys and route to NONE.
+            // S10: B toggles the blank veil. S11: K toggles the current-page
+            // bookmark. C (subtitle) remains a reserved P1 key and routes NONE.
             KEYCODE_B -> KeyRoute.TOGGLE_BLANK_VEIL
-            KEYCODE_K, KEYCODE_C -> KeyRoute.NONE
+            KEYCODE_K -> KeyRoute.TOGGLE_BOOKMARK
+            KEYCODE_C -> KeyRoute.NONE
             else -> KeyRoute.NONE
         }
     }

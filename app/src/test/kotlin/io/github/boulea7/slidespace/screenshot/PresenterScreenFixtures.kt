@@ -98,7 +98,11 @@ object PresenterScreenFixtures {
             }
         }
 
-    /** W2 zh frame: page 6 (NOTES_TIMER), normal 00:42 timer, multi-line notes with stamp. */
+    /**
+     * W2 zh frame: page 6 (NOTES_TIMER), normal 00:42 timer, multi-line notes
+     * with stamp. S11 bookmarks are 0-based indices {1,4,7} -> 1-based pages
+     * 2/5/8 (the thumbnail badges and the three-row panel use this set).
+     */
     fun presenterZh(): SlideState = SlideState(
         phase = Phase.DECK,
         language = AppLanguage.ZH,
@@ -114,10 +118,10 @@ object PresenterScreenFixtures {
             running = true,
             overtimeSec = 0L,
         ),
-        bookmarks = emptySet(),
+        bookmarks = setOf(1, 4, 7),
     )
 
-    /** W2 en frame with English notes/copy and the English sample name. */
+    /** W2 en frame with English notes/copy, the English sample name and bookmarks {2,4}. */
     fun presenterEn(): SlideState = SlideState(
         phase = Phase.DECK,
         language = AppLanguage.EN,
@@ -133,6 +137,7 @@ object PresenterScreenFixtures {
             running = true,
             overtimeSec = 0L,
         ),
+        bookmarks = setOf(2, 4),
     )
 
     /** Overtime timer leaf: 02:05 against a 60s target with 65s overtime. */

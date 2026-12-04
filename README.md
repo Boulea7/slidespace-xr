@@ -52,9 +52,43 @@
     **11 页**中英双语原创样片《10 分钟学会空间课件》（960×540 pt 确定性
     PDF，内容哈希有测试锁定）。
 
-**P1 六项进度**：**S10 白纱遮屏已交付（2026-12-05，见下「S10 白纱」与
-`docs/SPEC.md` §2）**；其余五项（S02 图片多选/文件夹树导入、S11 书签面板、
-S13 最近库首页、S15 三步引导、S17 字幕条）仍整组隐藏，无入口、无死键。
+**P1 六项进度**：**S10 白纱遮屏与 S11 书签用户面已交付（2026-12-05，见下
+「S10 白纱」「S11 书签」与 `docs/SPEC.md` §2）**；其余四项（S02 图片多选/
+文件夹树导入、S13 最近库首页、S15 三步引导、S17 字幕条）仍整组隐藏，
+无入口、无死键（字幕键 `C` 仍路由 `NONE`）。
+
+### S11 书签用户面（已交付）
+
+- 后端沿用已锁定的原子 JSON `data/BookmarkStore.kt`（`bookmarks/<sha>.json`）：
+  打开课件会话时加载书签集合，`ToggleBookmark`（当前页）与新增
+  `ToggleBookmarkAt(index)`（面板任意页）经纯 reduce 增删、越界忽略，
+  随后 `persistBookmarks(after)` 落盘；当前页码不因面板编辑而移动。
+- W2 标题栏 Close 前新增两个原创 24dp 线性图标按钮：`SlideIcons.Bookmark`
+  当前页书签开关（`selected = currentIndex in bookmarks`，选中态为
+  BrandInk 实底 + 白 glyph，动作为 `ToggleBookmark`，与物理键 `K` 等价）；
+  `SlideIcons.BookmarkList` 打开书签列表面板，书签非空时右上角有 18dp
+  BrandInk 计数角标（白色数字 + 白边）。
+- 新增 `ui/presenter/BookmarkPanel.kt`：380dp 宽、maxHeight 480dp 的
+  `GlassStrong` 白玻璃卡（头部 Bookmark 图标 + `bookmarkPanelTitle` + Close；
+  空态 `bookmarkPanelEmpty` 提示按 K）；非空时按页序 `sorted()` 逐行：
+  BrandSoft  tile 内 Bookmark 图标、`bookmarkRowLabel`（`书签 · 第 {n} 页`）、
+  整行 `Role.Button`（≥60dp、焦点上报）跳转 `JumpTo(i)` 并关面板，尾部
+  Trash 按钮以 `deleteBookmarkA11y`（`移除第 {n} 页书签`）为 contentDescription
+  分发 `ToggleBookmarkAt(i)`，面板保持打开并实时更新。
+- 缩略图条 `ThumbTile` 容器 TopEnd 对书签页绘制 20dp BrandInk 圆底 +
+  12dp InkOnBrand Bookmark 角标（3dp 内边距，不遮页码）；语义
+  contentDescription 在页码后追加 `bookmarkMarked`（`已加书签`/`Bookmarked`）。
+- 键位：`SlideKeyRouter` 新增第 19 条路由 `TOGGLE_BOOKMARK`，`KEYCODE_K`
+  映射之（自动重复抑制；文本焦点时 K 归编辑器），`KEYCODE_C` 仍 `NONE`；
+  W2 根键处理的 `onBack` 包成「面板开则先关面板，否则走原返回链」，
+  Esc 先关书签面板。
+- 证据：`BookmarkPanelScreenshotTest` 产出
+  `store/screens/real-leaf-bookmark-panel-zh.png` / `-en.png`（420×560dp
+  → 840×1120，三行/两行完整）；`WindowInnerScreenshotTest` 新增
+  `real-window-presenter-bookmarks-zh.png`（2000×1520，面板三行不与
+  缩略条重叠）；`real-window-presenter-zh/en.png` 与 `real-presenter-zh/en.png`
+  重渲染带标题栏选中/计数角标与第 2/5/8 页角标；`real-thumb-strip-zh.png`
+  传 `bookmarkedPages={1,4}` 重生成；全部过尺寸/方差/近黑 <1% 像素门。
 
 ### S10 白纱遮屏（已交付）
 
@@ -102,10 +136,11 @@ S13 最近库首页、S15 三步引导、S17 字幕条）仍整组隐藏，无�
 | `T` / `R` | 计时暂停继续 / 重置当前段 |
 | 按住 `L` + 方向键 | 激光移动（步长 0.02，按住 `Shift` 为 0.08），松开后 3 秒淡出 |
 | `O` | 激光工具 ↔ 无工具切换；聚光灯用工具轨按钮选择 |
-| `Esc` | 通用返回（关设置/子窗；文本焦点下也优先） |
+| `Esc` | 通用返回（W2 书签面板开时先关面板；关设置/子窗；文本焦点下也优先） |
 | `Ctrl/Cmd+S` | 备注立即保存 |
 | `B` | S10 白纱遮屏开关（遮罩指针透传，遮屏中仍可翻页；首次弹风险卡，确认后持久化） |
-| `K` / `C` | 预留键（书签 / 字幕），当前切片路由 `NONE` 不消费 |
+| `K` | S11 书签开关：标记/取消当前页（W2 标题栏书签按钮等价；书签列表面板可跳页/删除） |
+| `C` | 预留键（S17 字幕），当前切片路由 `NONE` 不消费 |
 
 所有可点目标最小 60 dp；按钮有 `Role.Button` 与内容描述；提供三档字号、
 高对比玻璃与减少动效开关。
@@ -132,7 +167,7 @@ Google/Maven Central/Gradle Plugin Portal 与 PICO Maven 镜像解析；
 export JAVA_HOME="$HOME/.local/share/mise/installs/java/temurin-21"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 
-# 验收命令：251 个 JVM 测试（48 个测试类）+ release APK
+# 验收命令：258 个 JVM 测试（49 个测试类）+ release APK
 ./gradlew --offline testDebugUnitTest assembleRelease
 
 # 完整矩阵（CI 同款）
@@ -161,7 +196,7 @@ python3 -I tools/vibelab_check.py .
 
 测试分层：
 
-- **纯 Kotlin 内核**（domain/state/import/data）：控制器 26 例、键位路由 14 例、
+- **纯 Kotlin 内核**（domain/state/import/data）：控制器 28 例、键位路由 15 例、
   PointerMath 11 例、原子存储/四类 Store（`SettingsStoreTest` 7 例含 S10
   `veilRiskAcknowledged` 往返与旧 JSON 默认 false）、SHA-256 导入、缓存字节预算、
   渲染宽度策略、Manifest 契约、i18n parity、法律资产等；`DomainPurityTest`
@@ -181,13 +216,13 @@ python3 -I tools/vibelab_check.py .
 
 ## 五、验证状态：已验证 vs 待真机（诚实清单）
 
-**已在本机/CI 证据中验证**：上述 251 个 JVM 测试 0 失败（2026-12-05 S10
-增量复跑；P0 基线 243）；debug/release/
+**已在本机/CI 证据中验证**：上述 258 个 JVM 测试 0 失败（2026-12-05 S11
+增量复跑；P0 基线 243，S10 +5、S11 +7）；debug/release/
 androidTest APK 任务可构建（release 未签名 APK 约 24.5 MiB，仅 arm64-v8a，
 zipalign `-P 16` 与 16 KB ELF 对齐通过）；spatial-lint strict 对 143 文件
 0 error/0 warning；Vibe Lab 检查器 `PASS 25 · WARN 1（gitignored
-local.properties）· FAIL 0`；资产台账 22/22、`store/screens/` 49 张
-`real-*.png` 全部可解码；R1001 官方图标检查
+local.properties）· FAIL 0`；资产台账 22/22、`store/screens/` 52 张
+`real-*.png` 全部可解码（含 S11 书签三帧）；R1001 官方图标检查
 `FAIL=0 WARN=0`；CI 工作流覆盖四门 Gradle 任务、lint、Python 工具、
 清单/资产/IP/泄漏/许可门禁与占位符扫描。
 
@@ -202,9 +237,11 @@ Vibe Lab 提交。PPTX 导入与字幕网络转写明确延后。
 
 `store/` 遵循矩阵兄弟仓布局：`icon-1024.png/.jpg`、
 `poster-2560x1440.jpg`、`square-poster-1024.jpg`、`detail-1..5.jpg`
-（均 2560×1440）、`screens/`（49 张 `real-*.png` Roborazzi 帧，含 S10
+（均 2560×1440）、`screens/`（52 张 `real-*.png` Roborazzi 帧，含 S10
 白纱成对帧 `real-window-audience-veil-zh.png` /
-`real-audience-veil-risk-zh.png`，+ 4 张 `shell-*.png`）。R1001 三层 1024 PNG + SDF 掩码在
+`real-audience-veil-risk-zh.png` 与 S11 书签帧
+`real-leaf-bookmark-panel-zh/en.png` /
+`real-window-presenter-bookmarks-zh.png`，+ 4 张 `shell-*.png`）。R1001 三层 1024 PNG + SDF 掩码在
 `app/src/main/res/drawable-nodpi/`（`drawable/` 有字节一致镜像供官方
 检查器扫描），192 px 启动器在 `mipmap-xxxhdpi/`。所有位图由原创 Pillow
 管线生成（Pillow 仅作者期依赖，不进 APK）：
@@ -294,9 +331,16 @@ version stays 1), a non-interactive hint pill afterwards, an original
 `BlankVeil` linear icon in the control bar and the `B` key route
 (`K`/`C` stay reserved `NONE`); pixel-gated frames
 `real-window-audience-veil-zh.png` / `real-audience-veil-risk-zh.png`.
-The remaining P1 features (image import/folders, bookmarks, recent home,
-onboarding, subtitle strip) are intentionally hidden in this cut; PPTX import,
-3D explosion, cloud sync and online sharing are out of scope.
+**S11 bookmarks are shipped (2026-12-05)**: the `K` key and the W2
+title-bar Bookmark button toggle the current page (selected BrandInk state),
+a 380dp GlassStrong `BookmarkPanel` lists sorted bookmarks with jump/remove
+rows and a count badge, thumbnail tiles draw a 20dp BrandInk bookmark badge
+with a `Bookmarked` semantics suffix, and Esc closes the panel first; new
+pixel-gated frames `real-leaf-bookmark-panel-zh/en.png` and
+`real-window-presenter-bookmarks-zh.png`.
+The remaining P1 features (image import/folders, recent-library home,
+onboarding, subtitle strip) are intentionally hidden in this cut (`C` stays
+`NONE`); PPTX import, 3D explosion, cloud sync and online sharing are out of scope.
 
 **Privacy:** the manifest declares zero `<uses-permission>` and no `INTERNET`;
 there is no account, analytics, advertising or crash SDK; all data stays in
@@ -314,14 +358,14 @@ python3 -I tools/check_assets.py
 python3 -I tools/vibelab_check.py .
 ```
 
-Verified on this machine/CI: **251 JVM tests across 48 classes, 0 failures**
-(2026-12-05 S10 increment; P0 baseline 243/46), including Roborazzi
+Verified on this machine/CI: **258 JVM tests across 49 classes, 0 failures**
+(2026-12-05 S11 increment; P0 baseline 243/46, S10 +5, S11 +7), including Roborazzi
 real-Compose-tree screenshot/pixel gates (the seeded 2700-tick/45-minute
-dual-seed `SoakSimulationTest`, the 11-page real sample-art fixture tests and
-the two S10 blank-veil frames), debug/release/androidTest
+dual-seed `SoakSimulationTest`, the 11-page real sample-art fixture tests,
+the two S10 blank-veil frames and the three S11 bookmark frames), debug/release/androidTest
 APK tasks, strict spatial-lint (143 files, 0/0), the Vibe Lab checker
 (PASS 25 / WARN 1 for gitignored `local.properties` / FAIL 0), the 22-item
-asset ledger (49 `real-*.png` screen frames) and the official R1001 icon check
+asset ledger (52 `real-*.png` screen frames) and the official R1001 icon check
 (`FAIL=0 WARN=0`); the release
 APK is ~24.5 MiB, arm64-v8a only, 16 KB-aligned.
 
@@ -330,8 +374,8 @@ feel, SAF provider behaviour, real PDF render latency/memory/thermal, and the
 30-minute R1–R6 headset soak (0 crash/ANR gate) are executed by the device
 owner using `docs/SOAK_CHECKLIST.md`; store frames are JVM Roborazzi renders
 of the real Compose trees, not device photos. Store assets live in `store/`
-(icon 1024, 2560×1440 poster and five detail JPGs, 1024 square poster, 51
-screen frames) and are produced by the original Pillow pipelines in `tools/`.
+(icon 1024, 2560×1440 poster and five detail JPGs, 1024 square poster, 56
+screen PNGs) and are produced by the original Pillow pipelines in `tools/`.
 
 **License:** MIT, Copyright (c) 2026 Boulea7. Repository and contact:
 <https://github.com/Boulea7/slidespace-xr> (Issues). Product spec:

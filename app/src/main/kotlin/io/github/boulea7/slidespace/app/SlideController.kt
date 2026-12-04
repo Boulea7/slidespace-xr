@@ -173,6 +173,8 @@ class SlideController(
             }
         }
 
+        is SlideIntent.ToggleBookmarkAt -> reduceToggleBookmarkAt(s, intent.index)
+
         SlideIntent.ToggleBlankVeil -> s.copy(blankVeil = !s.blankVeil)
 
         is SlideIntent.SetPointerTool -> s.copy(pointerTool = intent.tool)
@@ -261,6 +263,19 @@ class SlideController(
         return pageTransitionCopy(s, index).copy(resumePromptPage = null)
     }
 
+    /**
+     * Toggle a bookmark on an arbitrary 0-based [index] (S11 panel). A missing
+     * deck or an out-of-range index leaves state unchanged; the current page
+     * index is never touched by panel edits.
+     */
+    private fun reduceToggleBookmarkAt(s: SlideState, index: Int): SlideState {
+        val deck = s.deck ?: return s
+        if (index !in 0 until deck.pageCount) return s
+        val next = s.bookmarks.toMutableSet()
+        if (!next.add(index)) next.remove(index)
+        return s.copy(bookmarks = next)
+    }
+
     private fun pageTransitionCopy(s: SlideState, target: Int): SlideState = s.copy(
         currentIndex = target,
         timer = TimerSnapshot(pageIndex = target, accumulatedMs = 0L, running = true),
@@ -340,6 +355,8 @@ class SlideController(
             SlideIntent.Tick -> publishTimerSnapshot()
 
             SlideIntent.ToggleBookmark -> persistBookmarks(after)
+
+            is SlideIntent.ToggleBookmarkAt -> persistBookmarks(after)
 
             is SlideIntent.UpdateSettings -> scheduleSettingsSave(after.settings)
             is SlideIntent.SetLanguage -> scheduleSettingsSave(after.settings)

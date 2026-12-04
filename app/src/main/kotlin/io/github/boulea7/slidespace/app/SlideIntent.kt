@@ -48,6 +48,13 @@ sealed interface SlideIntent {
     /** Toggle the bookmark on the current page (storage seam; no P0 UI entry). */
     data object ToggleBookmark : SlideIntent
 
+    /**
+     * Toggle the bookmark on an arbitrary 0-based page (S11 bookmark panel
+     * rows / remove actions). Out-of-range indices are ignored by the reducer;
+     * the resulting set is persisted through the bookmark port.
+     */
+    data class ToggleBookmarkAt(val index: Int) : SlideIntent
+
     /** Toggle the white glass blank veil (flag seam; no P0 UI entry). */
     data object ToggleBlankVeil : SlideIntent
 

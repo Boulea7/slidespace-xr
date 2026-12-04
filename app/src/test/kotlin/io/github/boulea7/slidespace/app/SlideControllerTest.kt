@@ -500,6 +500,49 @@ class SlideControllerTest {
     }
 
     @Test
+    fun toggleBookmarkAtChangesArbitraryPageAndPersists() {
+        openSample(pageCount = 8)
+        // The session starts on page 0; panel edits must not move the current page.
+        assertEquals(0, controller.state.value.currentIndex)
+
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(3))
+        assertEquals(setOf(3), controller.state.value.bookmarks)
+        assertEquals(0, controller.state.value.currentIndex)
+        assertEquals(setOf(3), bookmarkPort.stored[SHA])
+
+        // Toggling the same arbitrary page again removes it.
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(3))
+        assertEquals(emptySet<Int>(), controller.state.value.bookmarks)
+        assertEquals(emptySet<Int>(), bookmarkPort.stored[SHA])
+
+        // Add two more arbitrary pages out of current order.
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(1))
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(5))
+        assertEquals(setOf(1, 5), controller.state.value.bookmarks)
+        assertEquals(setOf(1, 5), bookmarkPort.stored[SHA])
+        assertEquals(
+            listOf(setOf(3), emptySet(), setOf(1), setOf(1, 5)),
+            bookmarkPort.saves.take(4).map { it.second },
+        )
+
+        // Out-of-range indices are ignored: state and persisted set stay intact.
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(99))
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(-1))
+        assertEquals(setOf(1, 5), controller.state.value.bookmarks)
+        assertEquals(setOf(1, 5), bookmarkPort.stored[SHA])
+        assertEquals(0, controller.state.value.currentIndex)
+    }
+
+    @Test
+    fun toggleBookmarkAtWithoutDeckIsHarmless() {
+        // HOME state with no open session: the intent is a no-op and never
+        // touches the bookmark port (openDeckSha is null).
+        controller.dispatch(SlideIntent.ToggleBookmarkAt(0))
+        assertEquals(emptySet<Int>(), controller.state.value.bookmarks)
+        assertTrue(bookmarkPort.saves.isEmpty())
+    }
+
+    @Test
     fun blankVeilAndSubtitleAreFlagOnlyTransitions() {
         assertFalse(controller.state.value.blankVeil)
         controller.dispatch(SlideIntent.ToggleBlankVeil)

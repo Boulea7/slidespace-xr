@@ -164,6 +164,20 @@ interface SlideCopy {
     val blankVeilOnHint: String
     val veilRisk: String
     val veilRiskAck: String
+
+    // S11 bookmarks (W2 title-bar button, thumbnail badge, bookmark panel, K).
+    /** Current-page bookmark toggle label (title-bar button / K key). */
+    val bookmarkToggle: String
+    /** Bookmark panel title. */
+    val bookmarkPanelTitle: String
+    /** Bookmark panel empty state. */
+    val bookmarkPanelEmpty: String
+    /** Thumbnail semantics suffix for a bookmarked page. */
+    val bookmarkMarked: String
+    /** Bookmark row label template; placeholder {n} is the 1-based page. */
+    val bookmarkRowLabel: String
+    /** Row remove-button accessibility label template; placeholder {n}. */
+    val deleteBookmarkA11y: String
 }
 
 /** Simplified Chinese copy (default locale). */
@@ -278,6 +292,15 @@ object ZhCopy : SlideCopy {
     override val blankVeilOnHint: String = "白纱遮屏中：内容不可读，按 B 或点按钮恢复"
     override val veilRisk: String = "高亮度白遮罩暗光可能刺眼，可按 B 恢复"
     override val veilRiskAck: String = "知道了，不再提示"
+
+    // S11 书签用户面（zh-CN）；{n} 为 1-based 页码。
+    override val bookmarkToggle: String = "书签：标记/取消当前页"
+    override val bookmarkPanelTitle: String = "书签列表"
+    override val bookmarkPanelEmpty: String =
+        "还没有书签。按 K 或点标题栏书签按钮标记当前页"
+    override val bookmarkMarked: String = "已加书签"
+    override val bookmarkRowLabel: String = "书签 · 第 {n} 页"
+    override val deleteBookmarkA11y: String = "移除第 {n} 页书签"
 }
 
 /** English copy (parity with [ZhCopy] key set). */
@@ -392,6 +415,15 @@ object EnCopy : SlideCopy {
     override val blankVeilOnHint: String = "Blank veil on — press B or the button to restore"
     override val veilRisk: String = "bright white layer may be harsh in a dark room; press B to restore"
     override val veilRiskAck: String = "Got it — don't show again"
+
+    // S11 bookmarks (English parity; {n} is the 1-based page number).
+    override val bookmarkToggle: String = "Bookmark current page"
+    override val bookmarkPanelTitle: String = "Bookmarks"
+    override val bookmarkPanelEmpty: String =
+        "No bookmarks yet. Press K or the bookmark button"
+    override val bookmarkMarked: String = "Bookmarked"
+    override val bookmarkRowLabel: String = "Bookmark · page {n}"
+    override val deleteBookmarkA11y: String = "Remove bookmark on page {n}"
 }
 
 /**

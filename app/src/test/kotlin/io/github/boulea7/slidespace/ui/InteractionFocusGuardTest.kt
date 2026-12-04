@@ -10,9 +10,9 @@ import java.io.File
  * WP7 interaction / visual structure guard (source-level; runtime hit dispatch
  * lives in Compose/PICO and is exercised by the Roborazzi frames). Locks the
  * ≥60dp hit-target contract, the no-near-black visual red line, the keyboard
- * bridge wiring and the cut line: S10 blank-veil (B) is now shipped and wired
- * through the frozen router, while K/C stay reserved `NONE` and the bookmark /
- * subtitle P1 entries remain hidden.
+ * bridge wiring and the cut line: S10 blank-veil (B) and S11 bookmarks (K +
+ * W2 panel/badges) are shipped and wired through the frozen router, while
+ * C (subtitle) stays reserved `NONE` and the subtitle P1 entry remains hidden.
  */
 class InteractionFocusGuardTest {
 
@@ -101,9 +101,10 @@ class InteractionFocusGuardTest {
     }
 
     @Test
-    fun s10BlankVeilIsWiredThroughRouterAndControlsWhileKcAndOtherP1EntriesStayHidden() {
-        // S10 ships the blank veil on B: the frozen router maps B to the new
-        // TOGGLE_BLANK_VEIL route; K/C remain reserved and route to NONE.
+    fun s10BlankVeilIsWiredThroughRouterAndControlsWhileSubtitleStaysHidden() {
+        // S10 ships the blank veil on B: the frozen router maps B to the
+        // TOGGLE_BLANK_VEIL route. S11 later registered K for bookmarks;
+        // C (subtitle) remains reserved and routes to NONE.
         val router = SourceFiles.mainFile("kotlin/io/github/boulea7/slidespace/app/input/SlideKeyRouter.kt")
             .readText(Charsets.UTF_8)
         assertTrue(
@@ -111,8 +112,8 @@ class InteractionFocusGuardTest {
             router.contains("KEYCODE_B -> KeyRoute.TOGGLE_BLANK_VEIL"),
         )
         assertTrue(
-            "K/C (bookmark/subtitle reserved keys) must still route to NONE",
-            router.contains("KEYCODE_K, KEYCODE_C -> KeyRoute.NONE"),
+            "C (subtitle reserved key) must still route to NONE",
+            router.contains("KEYCODE_C -> KeyRoute.NONE"),
         )
 
         // The veil intent is dispatched by the key bridge and mounted by the
@@ -139,19 +140,83 @@ class InteractionFocusGuardTest {
         assertFalse("BlankVeil overlay must not install pointerInput",
             veil.contains("pointerInput"))
 
-        // The remaining P1-only intents stay unwired across every UI source
-        // (their controller seams remain for later packages but no entry mounts).
-        val remainingP1Intents = listOf("SlideIntent.ToggleBookmark", "SlideIntent.ToggleSubtitle")
+        // The subtitle P1 intent stays unwired across every UI source (its
+        // controller seam remains for S17 but no entry mounts). Bookmark
+        // intents are wired by the S11 presenter surface (see the S11 guard).
         allUiSources().forEach { file ->
             val text = file.readText(Charsets.UTF_8)
-            remainingP1Intents.forEach { intent ->
-                assertFalse("${file.name} must not wire the P1 intent $intent", text.contains(intent))
-            }
+            assertFalse(
+                "${file.name} must not wire the hidden subtitle P1 intent",
+                text.contains("SlideIntent.ToggleSubtitle"),
+            )
         }
 
-        // The audience capsule keeps bookmark / subtitle chrome hidden.
+        // The audience capsule keeps bookmark / subtitle chrome hidden; the
+        // S11 bookmark surface lives in the W2 presenter title bar/panel.
         assertFalse("AudienceControls must not reference a bookmark entry", controls.contains("Bookmark"))
         assertFalse("AudienceControls must not reference a subtitle entry", controls.contains("Subtitle"))
+    }
+
+    @Test
+    fun s11BookmarkSurfaceIsWiredThroughRouterPanelTitleBarAndThumbBadge() {
+        // Router + bridge: K -> TOGGLE_BOOKMARK -> ToggleBookmark.
+        val router = SourceFiles.mainFile("kotlin/io/github/boulea7/slidespace/app/input/SlideKeyRouter.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(router.contains("TOGGLE_BOOKMARK"))
+        assertTrue(router.contains("KEYCODE_K -> KeyRoute.TOGGLE_BOOKMARK"))
+        val bridge = readUi("input/SlideKeyBridge.kt")
+        assertTrue(
+            "key bridge must route TOGGLE_BOOKMARK to SlideIntent.ToggleBookmark",
+            bridge.contains("KeyRoute.TOGGLE_BOOKMARK") &&
+                bridge.contains("SlideIntent.ToggleBookmark"),
+        )
+
+        // Original icons exist (Bookmark ribbon + BookmarkList).
+        val icons = readUi("components/SlideIcons.kt")
+        assertTrue(icons.contains("val Bookmark: ImageVector"))
+        assertTrue(icons.contains("val BookmarkList: ImageVector"))
+
+        // The panel contract: 380dp wide / 480dp max-height GlassStrong card
+        // with jump/remove/close callbacks and the sorted scrollable rows.
+        val panel = readUi("presenter/BookmarkPanel.kt")
+        assertTrue(panel.contains("fun BookmarkPanel("))
+        assertTrue(panel.contains("BOOKMARK_PANEL_WIDTH_DP: Int = 380"))
+        assertTrue(panel.contains("BOOKMARK_PANEL_MAX_HEIGHT_DP: Int = 480"))
+        assertTrue(panel.contains("SlideTokens.GlassStrong"))
+        assertTrue(panel.contains("verticalScroll"))
+        assertTrue(panel.contains("bookmarks.sorted()"))
+        assertTrue(panel.contains("Role.Button"))
+
+        // Presenter title bar mounts the current-page toggle (selected state)
+        // and the list opener with the count badge; the overlay is anchored
+        // TopEnd and Esc closes the panel before the window back chain.
+        val presenter = readUi("presenter/PresenterScreen.kt")
+        assertTrue(presenter.contains("initialBookmarkPanelOpen: Boolean = false"))
+        assertTrue(presenter.contains("BookmarkPanel("))
+        assertTrue(presenter.contains("selected = state.currentIndex in state.bookmarks"))
+        assertTrue(presenter.contains("SlideIntent.ToggleBookmarkAt(index)"))
+        assertTrue(presenter.contains("Alignment.TopEnd"))
+        assertTrue(presenter.contains("if (bookmarkPanelOpen) bookmarkPanelOpen = false else onBack()"))
+        assertTrue(presenter.contains("BOOKMARK_COUNT_BADGE_DP: Int = 18"))
+
+        // Thumbnail strip draws the TopEnd BrandInk circle + white glyph and
+        // appends the bookmarked semantics suffix; the old placeholder
+        // suppression is gone.
+        val strip = readUi("presenter/ThumbnailStrip.kt")
+        assertTrue(strip.contains("if (isBookmarked)"))
+        assertTrue(strip.contains("SlideTokens.BrandInk"))
+        assertTrue(strip.contains("SlideIcons.Bookmark"))
+        assertTrue(strip.contains("copy.bookmarkMarked"))
+        assertFalse(strip.contains("UNUSED_EXPRESSION isBookmarked"))
+
+        // The six bilingual keys are declared in the frozen table.
+        val strings = SourceFiles.readMain("kotlin/io/github/boulea7/slidespace/i18n/SlideStrings.kt")
+        listOf(
+            "bookmarkToggle", "bookmarkPanelTitle", "bookmarkPanelEmpty",
+            "bookmarkMarked", "bookmarkRowLabel", "deleteBookmarkA11y",
+        ).forEach { key ->
+            assertTrue("SlideCopy must declare $key", strings.contains("val $key: String"))
+        }
     }
 
     @Test

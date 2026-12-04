@@ -412,4 +412,45 @@ object SlideIcons {
             }
         }
     }
+
+    /**
+     * Bookmark (S11): a ribbon outline with the characteristic V notch at the
+     * tail. Original 24dp linear glyph; the selected title-bar state tints it
+     * white on the solid BrandInk tile.
+     */
+    val Bookmark: ImageVector by lazy {
+        builder("SlideBookmark") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(6f, 3.5f)
+                lineTo(18f, 3.5f)
+                lineTo(18f, 20.5f)
+                lineTo(12f, 16.4f)
+                lineTo(6f, 20.5f)
+                close()
+            }
+        }
+    }
+
+    /**
+     * Bookmark list (S11): a small ribbon bookmark beside two list rules.
+     * Used by the W2 title-bar panel opener with the persisted-count badge.
+     */
+    val BookmarkList: ImageVector by lazy {
+        builder("SlideBookmarkList") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.8f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 4f)
+                lineTo(9.6f, 4f)
+                lineTo(9.6f, 19f)
+                lineTo(6.8f, 16.6f)
+                lineTo(4f, 19f)
+                close()
+                moveTo(12.6f, 8.6f)
+                lineTo(20f, 8.6f)
+                moveTo(12.6f, 13.4f)
+                lineTo(20f, 13.4f)
+            }
+        }
+    }
 }

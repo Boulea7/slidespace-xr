@@ -117,6 +117,13 @@ class SlideStringsSkeletonTest {
         "blankVeilOnHint",
         "veilRisk",
         "veilRiskAck",
+        // S11 bookmarks table (order matches the SlideCopy interface).
+        "bookmarkToggle",
+        "bookmarkPanelTitle",
+        "bookmarkPanelEmpty",
+        "bookmarkMarked",
+        "bookmarkRowLabel",
+        "deleteBookmarkA11y",
     )
 
     @Test
