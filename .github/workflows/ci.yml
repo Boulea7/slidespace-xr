@@ -165,9 +165,13 @@ jobs:
       - name: No unresolved template placeholders
         run: |
           # Double-brace token built from octal escapes so this workflow file
-          # itself does not contain the literal placeholder sequence.
+          # itself does not contain the literal placeholder sequence. The -I
+          # flag skips binary assets: compressed PNG/JPG/JAR bytes can contain
+          # the two-byte sequence by chance, while the placeholder contract
+          # applies to text sources/resources only (the LegalAssetsTest also
+          # scans the legal bundle).
           PATTERN="$(printf '\173\173')"
-          if grep -rn "$PATTERN" . --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle; then
+          if grep -rIn "$PATTERN" . --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle; then
             echo "Unresolved double-brace placeholder found" >&2
             exit 1
           fi
