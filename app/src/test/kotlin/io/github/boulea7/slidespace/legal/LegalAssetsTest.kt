@@ -10,7 +10,7 @@ import java.io.File
  * [io.github.boulea7.slidespace.ui.LegalDocs] must exist under
  * `app/src/main/assets/legal/` and carry the frozen publisher / repository /
  * privacy / contact facts. No asset may contain a double-brace template token
- * (the repo-wide `{{` gate).
+ * (the repo-wide placeholder grep gate).
  */
 class LegalAssetsTest {
 
@@ -49,11 +49,14 @@ class LegalAssetsTest {
 
     @Test
     fun noLegalAssetContainsDoubleBraces() {
+        // Build the token from chars so this source file itself stays free of
+        // the literal placeholder sequence scanned by the repo-wide grep gate.
         val doubleBrace = "{" + "{"
+        val doubleClose = "}" + "}"
         SourceFiles.mainFile("assets/legal").listFiles { file -> file.isFile }?.forEach { file: File ->
             val text = file.readText(Charsets.UTF_8)
-            assertTrue("${file.name} contains '{{'", !text.contains(doubleBrace))
-            assertTrue("${file.name} contains '}}'", !text.contains("}}"))
+            assertTrue("${file.name} contains a double-brace token", !text.contains(doubleBrace))
+            assertTrue("${file.name} contains a double-close token", !text.contains(doubleClose))
         }
     }
 }

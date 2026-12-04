@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   android:
-    name: Unit tests & debug APK (WP1 baseline)
+    name: Unit tests + debug/release/androidTest APKs (WP9 matrix)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -32,11 +32,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # WP1 baseline: JVM unit tests (manifest/tokens/i18n/shell screenshots +
-      # WP2 domain kernel and key router) and the debug APK. WP9 expands this
-      # to assembleRelease and assembleDebugAndroidTest.
-      - name: Run unit tests and assemble debug APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      # WP9/WP10 acceptance matrix: JVM + Roborazzi unit tests (including the
+      # WP9 canvas pixel gates and the seeded SoakSimulationTest), the debug
+      # and unsigned release APKs, and the instrumented-test APK compile.
+      - name: Run unit tests and assemble all APKs
+        run: |
+          ./gradlew --no-daemon \
+            :app:testDebugUnitTest \
+            :app:assembleDebug \
+            :app:assembleRelease \
+            :app:assembleDebugAndroidTest
 
       - name: Upload test results
         if: always()
@@ -54,8 +59,24 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
+      - name: Upload unsigned release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slidespace-release-unsigned-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
+
+      - name: Upload androidTest APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slidespace-android-test-apk
+          path: app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: warn
+
   spatial-lint:
-    name: spatial-lint strict (0 error / 0 warning)
+    name: spatial-lint strict (0 error / 0 warning, Node 22)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -82,11 +103,55 @@ jobs:
       - name: Run tools unit tests in isolated mode
         run: python3 -I -m unittest discover -s tools
 
+  vibelab:
+    name: Vibe Lab manifest + asset ledger (Python 3.12)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install checker/asset dependencies
+        run: python3 -m pip install --quiet pyyaml pillow
+
+      - name: Byte-compile every tools script
+        run: python3 -m py_compile tools/*.py
+
+      - name: Run tools unittest suite
+        run: python3 -I -m unittest discover -s tools
+
+      - name: Run Vibe Lab manifest checker
+        run: python3 -I tools/vibelab_check.py .
+
+      - name: Verify generated-media ledger one-to-one with ASSET_CREDITS
+        run: python3 -I tools/check_assets.py
+
   static-gates:
     name: IP / leak / license gates and placeholder scan
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Accept Android SDK licenses and install API 35 / build-tools
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Export debugRuntimeClasspath dependency report
+        run: ./gradlew --no-daemon :app:dependencies --configuration debugRuntimeClasspath > app/build/deps.txt
 
       - name: IP clean-room gate
         run: bash scripts/check-ip-gate.sh
@@ -94,7 +159,7 @@ jobs:
       - name: Zero-leak audit
         run: bash scripts/zero-leak-audit.sh
 
-      - name: License copyleft scan (deps report absent at WP1 -> exit 0)
+      - name: License copyleft scan against deps.txt
         run: bash scripts/verify-licenses.sh
 
       - name: No unresolved template placeholders
@@ -102,7 +167,7 @@ jobs:
           # Double-brace token built from octal escapes so this workflow file
           # itself does not contain the literal placeholder sequence.
           PATTERN="$(printf '\173\173')"
-          if grep -rn "$PATTERN" . --exclude-dir=.git --exclude-dir=build; then
+          if grep -rn "$PATTERN" . --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle; then
             echo "Unresolved double-brace placeholder found" >&2
             exit 1
           fi
