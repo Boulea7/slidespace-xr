@@ -3,10 +3,12 @@
 # Checker: python3 -I tools/vibelab_check.py .  (rules: tools/vibelab_rules.json)
 # Repository: https://github.com/Boulea7/slidespace-xr (MIT, publisher Boulea7).
 # The build agent configures no remote/push/tag; the user creates the GitHub
-# repo and pushes before submission. Store poster/square/detail media are
-# produced by the WP9 asset pipeline from real Roborazzi frames; the WP1
-# deterministic icon generator already provides store/icon-1024.png/.jpg and
-# the in-app R1001 scaffold icon set.
+# repo and pushes before submission. All store media (icon, poster, square,
+# detail-1..5) and the in-app R1001 six-layer set are produced by the WP9
+# Pillow pipelines tools/make_app_icons.py + tools/make_store_assets.py from
+# original vector art and committed Roborazzi frames; tools/check_assets.py
+# verifies the one-to-one ASSET_CREDITS ledger and the starter make_icon
+# --check reports FAIL=0.
 # =============================================================================
 
 app:
@@ -18,8 +20,8 @@ app:
     【PICO Space Program 参赛作品】
     空间课件 SlideSpace 是面向 PICO Space Pro 的纯白液态玻璃双窗课件播放器：MIT 开源、完全离线、Manifest 零权限且无 INTERNET，数据只写应用私有目录并以课件 SHA-256 为键做原子 JSON 存储。
     三个表面：W1 观众窗（MainPlanarWindow，1280x720dp，16:9 纯白画布）、W2 演讲者窗（presenter，1000x760dp，当前页/下一页/备注/计时/缩略图同次更新）、380dp 设置子窗；注视捏合、手柄射线、物理键盘四通道等价翻页，PointerMath 射线映射驱动激光与聚光灯。
-    P0 十二项：PDF 打开、导入复制与哈希库、W1 翻页、W2 演讲者窗、备注持久化、计时 dwell、激光/聚光灯、缩略图跳转、续播、设置、中英双语键表、代码生成原创样片，按 WP1-WP10 顺序交付；WP1 工程壳与 WP2 纯 Kotlin 内核已通过离线构建与 24 项 JVM/Roborazzi 测试。
-    PPTX 导入、3D 爆炸、云同步、在线分享、持久批注不在范围；图片多选/文件夹、白纱、书签、最近库、引导、字幕网络转写为 P1；真机 30 分钟 soak 由机主执行并归档。
+    P0 十二项已按 WP1-WP9 交付：PDF 打开、SAF/分享导入与 SHA-256 哈希去重库、W1 翻页、W2 演讲者窗、备注防抖持久化、dwell 计时与超时提醒、激光/聚光灯画布与控制器触觉、缩略图跳转、续播、设置、中英双语键表、代码生成原创样片；WP10 追加 2700 tick（45 模拟分钟）种子化 SoakSimulationTest 与 R1-R6 真机 soak 清单。
+    PPTX 导入、3D 爆炸、云同步、在线分享、持久批注不在范围；图片多选/文件夹、白纱、书签、最近库、引导、字幕网络转写为 P1；真机安装/性能采样/提交由机主执行并按 docs/SOAK_CHECKLIST.md 归档。
     仓库 https://github.com/Boulea7/slidespace-xr ；隐私 https://github.com/Boulea7/slidespace-xr/blob/main/PRIVACY.md ；反馈 https://github.com/Boulea7/slidespace-xr/issues 。
   tags:
     - vibelab_server_vibe_app_tag_education
@@ -38,13 +40,13 @@ app:
 version:
   name: "1.0"
   notes: |
-    SlideSpace 1.0 开发基线（WP1 工程壳 + WP2 纯 Kotlin 内核）：
-    - 工具链：Gradle 8.13、AGP 8.13.2、Kotlin 2.1.20、JDK 21；compile/target 35、minSdk 32、仅 arm64-v8a、useLegacyPackaging=false、JVM 17。
+    SlideSpace 1.0 WP1-WP9 基线（2026-12-04）：
+    - 工具链：Gradle 8.13/AGP 8.13.2/Kotlin 2.1.20/JDK21；compile/target 35、minSdk 32、arm64-v8a、16KB 对齐；testDebugUnitTest、assembleDebug/Release、assembleDebugAndroidTest 离线全绿。
     - 隐私：Manifest 零 uses-permission、无 INTERNET；仅可选 vr.headtracking；allowBackup=false；VIEW/SEND 仅 application/pdf。
-    - 视觉与双语：SlideTokens 纯白液态玻璃令牌（BrandInk 深 teal 主按钮加白字、白色玻璃 alpha 阶、60dp 热区）；SlideStrings 14 键中英骨架与 SlideI18n。
-    - 窗口与截图：SlideApplication/Activity/Container 装配 W1/W2 双窗图；两个纯 Compose 内层壳树各出 zh/en Roborazzi 截图并逐张目检。
-    - WP2 内核：PointerMath、NaturalOrder、DwellTimer、SlideKeyRouter 与 DomainPurityTest；testDebugUnitTest 24 项全绿，assembleDebug 与 assembleDebugAndroidTest 通过；spatial-lint strict 0 error，Python 工具 53 项 OK，三道 shell 门禁通过。
-    - 后续 WP3-WP10 交付 P0 十二项与 store 物料；vibelab 媒体检查项在 WP9 关闭。
+    - 内核：单一 StateFlow+SlideIntent+纯 reduce；原子 JSON 存储（tmp+fsync+.bak+.corrupt）、SHA-256 课件去重、48MB 页/16MB 缩略图有界 LRU、防抖与 FakeClock。
+    - 界面空间：纯白液态玻璃令牌、W1/W2 双窗加 380dp 设置、原创 VectorDrawable；WP9 新增 LaserCanvas（三色/光晕/3 秒淡出）、SpotlightCanvas（浅白玻璃 EvenOdd、半径 14%-25%、无纯黑）、射线映射与四档触觉 cue；spatial-lint strict 0 error。
+    - 测试物料：47 张 real-*.png Roborazzi 帧含激光/聚光像素门；R1001 六层加 SDF 加 192 图标过 make_icon --check FAIL=0；detail-1..5 与海报由 make_store_assets 生成；check_assets 台账 22/22；vibelab_check 与三道 shell 门禁通过。
+    - WP10 追加 2700 tick 双种子 SoakSimulationTest 与 R1-R6 真机清单；PPTX、图片/TREE、白纱、书签、最近库、引导、字幕为 P1。
 
 build:
   repo_url: https://github.com/Boulea7/slidespace-xr

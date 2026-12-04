@@ -57,8 +57,27 @@ deferred).
 PowerPoint/WPS/Keynote first; a host-side LibreOffice conversion is evaluated
 later and never bundled into the APK), 3D model explosion, cloud sync, online
 sharing, persistent ink annotation, real-device render latency numbers and the
-headset 30-minute soak report (run by the device owner; the repository ships
-the deterministic 45-minute JVM soak simulation and the soak checklist).
+headset soak report (run by the device owner; the repository ships the
+deterministic 45-minute JVM soak simulation `SoakSimulationTest` and the device
+checklist `docs/SOAK_CHECKLIST.md` with the report template).
+
+## Work-package status
+
+| Package | Deliverable | Status |
+| --- | --- | --- |
+| WP1 | Engineering shell, manifest, dual windows, R1001 scaffold icons | Done |
+| WP2 | Pure-Kotlin domain kernel, pointer math, key router, dwell timer | Done |
+| WP3 | Real stores: atomic JSON, DeckLibrary, SHA-256 hash copies/dedup | Done |
+| WP4 | Production `SlideController` + intents/reduce + port bundle | Done |
+| WP5 | PDF import pipeline + deterministic sample deck/PDF | Done |
+| WP6 | Audience W1 canvas, paging, thumbnails, resume | Done |
+| WP7 | Presenter W2: notes, timer, thumb strip, settings subwindow | Done |
+| WP8 | i18n parity, legal bundle, screenshot suite, gates, CI baseline | Done |
+| WP9 | Laser/Spotlight canvases, controller haptics/ray adapter, full pixel-gated screenshot set, R1001 + store asset pipelines, vibelab/CI | Done |
+| WP10 | Seeded 2700-tick soak simulation (dual-run hash equality) + R1–R6 device checklist/template + final matrix | Done |
+
+Each package lands as trailer-free conventional commits (`feat:`, `test:`,
+`docs:`, `chore:`); no remote, tag or push is configured by the build agent.
 
 ## Repository layout
 
@@ -66,19 +85,26 @@ the deterministic 45-minute JVM soak simulation and the soak checklist).
 app/src/main/kotlin/io/github/boulea7/slidespace/
   SlideApplication.kt        # process entry, container + lifecycle flush, window graph launch
   platform/                  # SlideActivity (SpatialLaunchActivity + back callback), SlideAppContainer/Singleton
-  ui/SlideRoot.kt            # surface ids, SlideTextDensity, Audience/Presenter shell trees, slideSpaceApp graph
+  ui/SlideRoot.kt            # surface ids, SlideTextDensity, haptic bridge attach, Audience/Presenter shell trees
   tokens/SlideTokens.kt      # pure-white liquid-glass tokens + slideGlassSurface/slideHitTarget
-  i18n/SlideStrings.kt       # AppLanguage, SlideCopy zh/en skeleton, SlideI18n StateFlow
-  spatial/                    # ZeroHoverBuzz haptic configuration (haptic port in WP9)
-  domain/                    # WP2 pure-Kotlin kernel (no Android imports)
-  app/input/SlideKeyRouter.kt# WP2 frozen physical-key arbitration
-app/src/test/kotlin/...      # JVM unit tests + Roborazzi screenshot tests
+  i18n/                      # AppLanguage, SlideCopy zh/en, SlideI18n StateFlow
+  spatial/                   # ZeroHoverBuzz configuration + SlideSpatialHaptics/HapticPort bridge (WP9)
+  ui/audience/               # SlideCanvas, LaserCanvas, SpotlightCanvas, ControllerRayMapping (WP9)
+  ui/presenter/              # PresenterScreen, TimerCard, notes, thumb strip
+  ui/settings/               # SettingsSubwindowContent + legal/repository entries
+  domain/                    # pure-Kotlin kernel (no Android imports)
+  state/                     # SlideController, SlideIntent/reduce, stores, cache ledger, debouncer, clock
+  app/input/                 # SlideKeyRouter + SlideKeyBridge physical-key arbitration
+app/src/test/kotlin/...      # JVM unit tests + Roborazzi screenshot/pixel tests + SoakSimulationTest
 app/src/androidTest/kotlin/… # instrumented tests (compile-gated here, run on device later)
-app/src/main/res/            # strings (zh default / en / zh-rCN), R1001 icon arrays + generated PNGs
-app/src/main/assets/legal/   # privacy.md + MIT.txt
-tools/                       # vibelab checker trio, spatial-lint, gen_placeholder_icons.py
+app/src/main/res/            # strings (zh default / en / zh-rCN), R1001 arrays, drawable-nodpi + drawable layers, mipmap launcher
+app/src/main/assets/legal/   # privacy.md + MIT.txt + third_party.md
+store/screens/               # committed real-*.png Roborazzi frames (recordStoreScreens output)
+store/                       # icon-1024.png/.jpg, detail-1..5.jpg, posters (generated, ledger-checked)
+docs/                        # SPEC-adjacent analysis whitelist, SOAK_CHECKLIST.md, soak report template, KEY_MAPPING.md
+tools/                       # make_app_icons.py, make_store_assets.py, check_assets.py, vibelab checker trio, spatial-lint
 scripts/                     # check-ip-gate.sh, zero-leak-audit.sh, verify-licenses.sh
-.github/workflows/ci.yml     # JDK 21 + Android SDK 35, unit tests, debug APK, lint, Python tests, gates
+.github/workflows/ci.yml     # JDK 21 + Android SDK 35, four Gradle tasks, spatial-lint, vibelab/Python, gates
 ```
 
 ## Build and test
@@ -90,29 +116,66 @@ Gradle Plugin Portal and the Volcengine PICO Maven mirror; an offline cache
 with the matrix dependencies works with `--offline`.
 
 ```sh
-# Point at the local toolchains (use $HOME, never machine-specific paths in committed files)
+# Point at the local toolchains (use $HOME; committed files never contain machine paths)
 export JAVA_HOME="$HOME/.local/share/mise/installs/java/temurin-21"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 
-# JVM unit tests + debug APK (the WP1/WP2 acceptance command)
-./gradlew --offline testDebugUnitTest assembleDebug
+# Full WP9/WP10 acceptance matrix (offline)
+./gradlew --offline testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest
 
-# Compile the instrumented test APK
-./gradlew --offline :app:assembleDebugAndroidTest
+# Targeted deterministic 45-minute soak (two seeds, dual-run hash equality)
+./gradlew --offline :app:testDebugUnitTest --tests "io.github.boulea7.slidespace.state.SoakSimulationTest"
 
-# Render the Roborazzi shell screenshots into store/screens/
+# Render the Roborazzi frames (incl. WP9 canvas pixel gates) into store/screens/
 ./gradlew --offline :app:recordStoreScreens
 
-# Static gates
+# Spatial UI lint (strict: 0 errors / 0 warnings)
 node tools/spatial-lint/cli.mjs --strict --ignore tools/spatial-lint/test .
+
+# Python tool tests + byte-compile
 python3 -I -m unittest discover -s tools
+python3 -m py_compile tools/*.py
+
+# Submission manifest checker (needs pyyaml + pillow; or `uv run --with pyyaml --with pillow`)
+python3 -I tools/vibelab_check.py .
+
+# Shell gates (the license gate first exports the runtime dependency list)
+./gradlew --offline :app:dependencies --configuration debugRuntimeClasspath > app/build/deps.txt
 bash scripts/check-ip-gate.sh
 bash scripts/zero-leak-audit.sh
 bash scripts/verify-licenses.sh
-python3 -I tools/gen_placeholder_icons.py   # regenerate deterministic WP1 icons
 ```
 
 `local.properties` (git-ignored) only needs `sdk.dir=<your Android SDK path>`.
+
+## Store icons and marketing assets
+
+All store/R1001 raster media is generated by committed Pillow pipelines (Pillow
+is an authoring-only dependency, never part of the APK):
+
+```sh
+# R1001 six layers + SDF masks (drawable-nodpi canonical + drawable mirror),
+# 192px mipmap launcher, store/icon-1024.png/.jpg and brand vector posters
+uv run --no-project --with pillow python3 -I tools/make_app_icons.py
+
+# Five 2560x1440 detail JPGs + screenshot-hero wide/square posters from store/screens/
+uv run --no-project --with pillow python3 -I tools/make_store_assets.py
+
+# One-to-one ledger gate: ASSET_CREDITS.md <-> generated media specs
+python3 -I tools/check_assets.py
+
+# Official R1001 contract checker from the Vibe Lab starter checkout
+VIBELAB_STARTER=/path/to/vibelab-starter \
+  python3 -I "$VIBELAB_STARTER/tools/make_icon.py" --root "$PWD" --check
+```
+
+The last command must print `check summary: FAIL=0 WARN=0`; the pipeline
+self-measures the front-mark margin (≥12% on every side of the glass card) and
+the checker independently verifies layer_0 inscribed-circle alpha 255 and the
+margin contract. The asset ledger (`tools/check_assets.py`) verifies 22
+registered outputs (12 R1001 layer/mask PNGs in the two resource folders, the
+192px launcher, the two store icons, five detail JPGs and two posters) against
+`ASSET_CREDITS.md` and scans for unregistered media.
 
 ## Testing philosophy
 
@@ -124,6 +187,14 @@ python3 -I tools/gen_placeholder_icons.py   # regenerate deterministic WP1 icons
 - Roborazzi renders only the plain inner Compose trees of the two windows and
   leaf composables (never the Spatial containers); every produced PNG is opened
   and checked for clipping, overlap, black borders and CJK punctuation rules.
+  The WP9 canvas suites additionally decode the PNGs with a dependency-free
+  probe and assert exact token-colour hits for the 15 laser corner/colour frames
+  and the spotlight dim/brightness/no-pure-black contract.
+- `SoakSimulationTest` drives the production `SlideController` with real stores
+  and deterministic byte fixtures for 2700 one-second ticks (45 simulated
+  minutes) under two seeds; the normalized action log and counts must hash
+  identically across runs, and every tick checks index validity, bookmark JSON
+  parity and the 48/16 MB cache byte budgets.
 - `PdfDocument`/`PdfRenderer` cannot run on the plain JVM: the deterministic
   SamplePdfBuilder check is an `androidTest` compile-checked class, while JVM
   tests cover `SampleDeckContent` data only.
