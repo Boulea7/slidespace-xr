@@ -2,6 +2,8 @@ package io.github.boulea7.slidespace.platform
 
 import android.content.Context
 import io.github.boulea7.slidespace.app.SlideController
+import io.github.boulea7.slidespace.app.ports.HapticPort
+import io.github.boulea7.slidespace.app.ports.NoopHapticPort
 import io.github.boulea7.slidespace.i18n.SlideI18n
 import io.github.boulea7.slidespace.ui.audience.PageImageProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +58,14 @@ class SlideAppContainer(appContext: Context) {
     @Volatile
     var imageProvider: PageImageProvider? = null
         internal set
+
+    /**
+     * Haptic cue seam (WP8). The P0 assembly ships [NoopHapticPort]: the Spatial
+     * hover-buzz configuration is zero-buzz and controller haptics via the
+     * Spatial haptic API are a WP9 hardware task (no android Vibrator, hence no
+     * VIBRATE permission). UI gates every cue on `settings.hapticsEnabled`.
+     */
+    val hapticPort: HapticPort = NoopHapticPort
 
     private val _storageError = MutableStateFlow(false)
 

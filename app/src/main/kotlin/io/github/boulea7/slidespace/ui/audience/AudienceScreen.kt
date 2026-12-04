@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import io.github.boulea7.slidespace.ui.components.StatusBannerView
 import io.github.boulea7.slidespace.ui.components.SlideIconButton
 import io.github.boulea7.slidespace.ui.components.SlideIcons
 import io.github.boulea7.slidespace.ui.home.HomeScreenContent
+import io.github.boulea7.slidespace.ui.input.LocalSlideKeyContext
 import io.github.boulea7.slidespace.ui.input.SlideKeyContext
 import io.github.boulea7.slidespace.ui.input.slideKeyPreview
 
@@ -51,6 +53,9 @@ fun AudienceScreenContent(
     keyContext: SlideKeyContext = remember { SlideKeyContext() },
     modifier: Modifier = Modifier,
 ) {
+    // Publish this window's key context so kit controls/sliders report focus
+    // and the root router can yield Space/Enter/arrows to the focused control.
+    CompositionLocalProvider(LocalSlideKeyContext provides keyContext) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -98,6 +103,7 @@ fun AudienceScreenContent(
                 onOpenSettings = onOpenSettings,
             )
         }
+    }
     }
 }
 

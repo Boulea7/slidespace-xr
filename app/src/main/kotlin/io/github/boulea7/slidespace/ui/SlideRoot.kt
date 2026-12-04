@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,6 +37,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.windows.Subwindow
+import com.pico.spatial.ui.design.windows.SubwindowPlacement
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
@@ -42,10 +46,13 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.foundation.dsl.WorldScale
 import com.pico.spatial.ui.platform.LocalControllerHapticConfiguration
+import com.pico.spatial.ui.platform.ViewPoint
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
+import io.github.boulea7.slidespace.app.Phase
 import io.github.boulea7.slidespace.app.SlideIntent
 import io.github.boulea7.slidespace.app.SlideState
+import io.github.boulea7.slidespace.app.ports.NoopHapticPort
 import io.github.boulea7.slidespace.i18n.SlideCopy
 import io.github.boulea7.slidespace.i18n.ZhCopy
 import io.github.boulea7.slidespace.platform.LocalSlidePdfPicker
@@ -57,6 +64,8 @@ import io.github.boulea7.slidespace.tokens.slideGlassSurface
 import io.github.boulea7.slidespace.tokens.slideHitTarget
 import io.github.boulea7.slidespace.ui.audience.AudienceScreenContent
 import io.github.boulea7.slidespace.ui.audience.EmptyPageImageProvider
+import io.github.boulea7.slidespace.ui.presenter.PresenterScreenContent
+import io.github.boulea7.slidespace.ui.settings.SettingsSubwindowPanel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -68,6 +77,9 @@ const val AUDIENCE_SURFACE_ID = "audience"
 
 /** W2 Presenter window container id (opened at runtime via the spatial navigator). */
 const val PRESENTER_WINDOW_ID = "presenter"
+
+/** Settings Subwindow follows the front and left viewpoints (right-hand side). */
+private val SETTINGS_FOLLOW_POINTS: Set<ViewPoint> = setOf(ViewPoint.Front, ViewPoint.Left)
 
 /**
  * Font-scale wrapper for the three accessibility text scales (1.0 / 1.15 / 1.3
@@ -524,31 +536,80 @@ fun slideSpaceApp(scope: SpatialAppScope) = with(scope) {
                     val storageFlow = appContainer?.storageError
                         ?: remember { MutableStateFlow(false) }
                     val storageError by storageFlow.collectAsState()
-                    AudienceScreenContent(
-                        state = state,
-                        copy = copy,
-                        onDispatch = { intent -> controller?.dispatch(intent) },
-                        picker = picker,
-                        imageProvider = imageProvider,
-                        onTogglePresenter = {
-                            if (state.presenterOpen) {
-                                WindowLauncher.closePresenterWindow(navigator)
-                                controller?.dispatch(SlideIntent.SetPresenterOpen(false))
-                            } else {
-                                WindowLauncher.openPresenterWindow(navigator)
-                                controller?.dispatch(SlideIntent.SetPresenterOpen(true))
+
+                    // Close the declared W2 navigator container whenever the
+                    // controller flag transitions to closed (W2 close button,
+                    // P/Esc back chain or the W1 top-bar toggle).
+                    LaunchedEffect(state.presenterOpen) {
+                        if (!state.presenterOpen) {
+                            WindowLauncher.closePresenterWindow(navigator)
+                        }
+                    }
+                    // Import-completed haptic edge (gated by the settings switch).
+                    var previousPhase by remember { mutableStateOf(state.phase) }
+                    LaunchedEffect(state.phase) {
+                        if (previousPhase == Phase.IMPORTING &&
+                            state.phase == Phase.DECK &&
+                            state.settings.hapticsEnabled
+                        ) {
+                            appContainer?.hapticPort?.importDone()
+                        }
+                        previousPhase = state.phase
+                    }
+
+                    val togglePresenter: () -> Unit = {
+                        if (state.presenterOpen) {
+                            WindowLauncher.closePresenterWindow(navigator)
+                            controller?.dispatch(SlideIntent.SetPresenterOpen(false))
+                        } else {
+                            WindowLauncher.openPresenterWindow(navigator)
+                            controller?.dispatch(SlideIntent.SetPresenterOpen(true))
+                        }
+                    }
+                    val handleBack: () -> Unit = {
+                        val handled = controller?.handleBack() ?: false
+                        if (!handled) context.findActivity()?.finish()
+                    }
+
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AudienceScreenContent(
+                            state = state,
+                            copy = copy,
+                            onDispatch = { intent -> controller?.dispatch(intent) },
+                            picker = picker,
+                            imageProvider = imageProvider,
+                            onTogglePresenter = togglePresenter,
+                            onOpenSettings = {
+                                controller?.dispatch(SlideIntent.SetSettingsOpen(true))
+                            },
+                            onBack = handleBack,
+                            storageError = storageError,
+                            onRetryStorage = { appContainer?.retryStorage() },
+                        )
+
+                        // 380dp Settings Subwindow (Right, focusable; follows
+                        // Front + Left viewpoints). The panel owns the legal
+                        // reader and the clear-all confirm card.
+                        if (state.settingsOpen) {
+                            Subwindow(
+                                followViewpoints = SETTINGS_FOLLOW_POINTS,
+                                placement = SubwindowPlacement.Right,
+                                focusable = true,
+                            ) {
+                                SettingsSubwindowPanel(
+                                    state = state,
+                                    copy = copy,
+                                    onDispatch = { intent -> controller?.dispatch(intent) },
+                                    onClose = {
+                                        controller?.dispatch(SlideIntent.SetSettingsOpen(false))
+                                    },
+                                    onOpenRepository = { WindowLauncher.openRepository(context) },
+                                    onBack = { controller?.handleBack() },
+                                    onTogglePresenter = togglePresenter,
+                                )
                             }
-                        },
-                        onOpenSettings = {
-                            controller?.dispatch(SlideIntent.SetSettingsOpen(true))
-                        },
-                        onBack = {
-                            val handled = controller?.handleBack() ?: false
-                            if (!handled) context.findActivity()?.finish()
-                        },
-                        storageError = storageError,
-                        onRetryStorage = { appContainer?.retryStorage() },
-                    )
+                        }
+                    }
                 }
             }
         }
@@ -566,13 +627,39 @@ fun slideSpaceApp(scope: SpatialAppScope) = with(scope) {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalControllerHapticConfiguration provides ZeroHoverBuzzHapticConfiguration,
             ) {
-                // WP7 keeps the WP1 presenter shell placeholder; WP8 replaces it
-                // with PresenterScreenContent collecting the same controller state.
+                // W2 collects the SAME controller state/copy as W1; closing the
+                // window never stops the controller, timer, renderer or cache.
+                val presenterStateFlow = controller?.state
+                    ?: remember { MutableStateFlow(SlideState()) }
+                val presenterState by presenterStateFlow.collectAsState()
                 val presenterCopyFlow = appContainer?.i18n?.copyFlow
                     ?: remember { MutableStateFlow<SlideCopy>(ZhCopy) }
                 val presenterCopy by presenterCopyFlow.collectAsState()
-                SlideTextDensity(1f) {
-                    PresenterShellPlaceholder(copy = presenterCopy)
+                LaunchedEffect(presenterState.language) {
+                    appContainer?.i18n?.setLanguage(presenterState.language)
+                }
+                SlideTextDensity(presenterState.settings.textScale) {
+                    val presenterNavigator = LocalSpatialNavigator.current
+                    val presenterImageProvider = appContainer?.imageProvider
+                        ?: EmptyPageImageProvider
+                    PresenterScreenContent(
+                        state = presenterState,
+                        copy = presenterCopy,
+                        onDispatch = { intent -> controller?.dispatch(intent) },
+                        imageProvider = presenterImageProvider,
+                        haptics = appContainer?.hapticPort ?: NoopHapticPort,
+                        onClosePresenter = {
+                            // The W1 observer closes the declared navigator
+                            // container when presenterOpen transitions false.
+                            controller?.dispatch(SlideIntent.SetPresenterOpen(false))
+                        },
+                        onBack = {
+                            val handled = controller?.handleBack() ?: false
+                            if (!handled) {
+                                WindowLauncher.closePresenterWindow(presenterNavigator)
+                            }
+                        },
+                    )
                 }
             }
         }

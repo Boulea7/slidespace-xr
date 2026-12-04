@@ -136,7 +136,7 @@ class SamplePdfBuilder {
     private fun drawFooter(canvas: Canvas, page: SamplePage) {
         drawText(
             canvas,
-            "空间课件 SlideSpace",
+            SampleDeckContent.FOOTER_BRAND,
             MARGIN,
             PAGE_H - 20f,
             FOOTER_SIZE,
@@ -409,7 +409,7 @@ class SamplePdfBuilder {
     private fun drawBilingual(canvas: Canvas) {
         val zh = RectF(170f, PANEL_TOP + 24f, 450f, PANEL_BOTTOM - 24f)
         val en = RectF(510f, PANEL_TOP + 24f, 790f, PANEL_BOTTOM - 24f)
-        listOf(zh to "中", en to "EN").forEach { (rect, code) ->
+        listOf(zh to SampleDeckContent.LANGUAGE_CODE_ZH, en to "EN").forEach { (rect, code) ->
             canvas.drawRoundRect(rect, 20f, 20f, paint(PdfColors.GlassStrong))
             val rim = paint(PdfColors.BrandInk)
             rim.style = Paint.Style.STROKE

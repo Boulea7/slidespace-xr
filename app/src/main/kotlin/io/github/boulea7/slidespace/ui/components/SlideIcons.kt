@@ -313,4 +313,69 @@ object SlideIcons {
             }
         }
     }
+
+    /** Pause: two rounded bars. */
+    val Pause: ImageVector by lazy {
+        builder("SlidePause") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 2.4f,
+                strokeLineCap = StrokeCap.Round) {
+                moveTo(8f, 5f)
+                lineTo(8f, 19f)
+                moveTo(16f, 5f)
+                lineTo(16f, 19f)
+            }
+        }
+    }
+
+    /** Play: filled-ish triangle (stroked round). */
+    val Play: ImageVector by lazy {
+        builder("SlidePlay") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(7f, 4.5f)
+                lineTo(19f, 12f)
+                lineTo(7f, 19.5f)
+                close()
+            }
+        }
+    }
+
+    /** Reset: circular arrow (rotate-ccw) with a arrow head. */
+    val Reset: ImageVector by lazy {
+        builder("SlideReset") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4.5f, 12f)
+                arcTo(7.5f, 7.5f, 0f, false, true, 19.5f, 12f)
+                arcTo(7.5f, 7.5f, 0f, false, true, 12f, 19.5f)
+                moveTo(4.5f, 12f)
+                lineTo(4.5f, 7f)
+                moveTo(4.5f, 12f)
+                lineTo(9.5f, 12f)
+            }
+        }
+    }
+
+    /** Trash / clear data. */
+    val Trash: ImageVector by lazy {
+        builder("SlideTrash") {
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.8f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 7f)
+                lineTo(20f, 7f)
+                moveTo(9f, 7f)
+                lineTo(9f, 4.5f)
+                lineTo(15f, 4.5f)
+                lineTo(15f, 7f)
+                moveTo(6.5f, 7f)
+                lineTo(7.5f, 20f)
+                lineTo(16.5f, 20f)
+                lineTo(17.5f, 7f)
+                moveTo(10f, 11f)
+                lineTo(10f, 17f)
+                moveTo(14f, 11f)
+                lineTo(14f, 17f)
+            }
+        }
+    }
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.Text
@@ -288,6 +289,9 @@ fun SlideChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
+    fontSize: TextUnit = SlideTokens.BodySmSize,
+    maxLines: Int = 1,
+    horizontalPadding: Dp = SlideTokens.Space20,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -312,7 +316,7 @@ fun SlideChip(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = SlideTokens.Space20, vertical = SlideTokens.Space8),
+            .padding(horizontal = horizontalPadding, vertical = SlideTokens.Space8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SlideTokens.Space8),
     ) {
@@ -326,10 +330,10 @@ fun SlideChip(
         }
         Text(
             text = text,
-            fontSize = SlideTokens.BodySmSize,
+            fontSize = fontSize,
             fontWeight = if (selected) SlideTokens.WeightSemibold else SlideTokens.WeightMedium,
             color = if (enabled) ink else SlideTokens.Ink3,
-            maxLines = 1,
+            maxLines = maxLines,
         )
     }
 }
@@ -347,6 +351,9 @@ fun <T> SlideSegmented(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    chipFontSize: TextUnit = SlideTokens.BodySmSize,
+    chipMaxLines: Int = 1,
+    chipHorizontalPadding: Dp = SlideTokens.Space20,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -361,6 +368,9 @@ fun <T> SlideSegmented(
                 enabled = enabled,
                 onClick = { if (enabled) onSelect(option) },
                 modifier = Modifier.weight(1f),
+                fontSize = chipFontSize,
+                maxLines = chipMaxLines,
+                horizontalPadding = chipHorizontalPadding,
             )
         }
     }

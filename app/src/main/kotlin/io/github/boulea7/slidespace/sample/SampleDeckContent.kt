@@ -59,6 +59,12 @@ object SampleDeckContent {
     const val SAMPLE_NAME_ZH: String = "10 分钟学会空间课件"
     const val SAMPLE_NAME_EN: String = "10-Minute Spatial Slides"
 
+    /** Brand footer drawn on every generated sample page (deck content). */
+    const val FOOTER_BRAND: String = "空间课件 SlideSpace"
+
+    /** Chinese language-code glyph used inside the sample's UI-mock slide. */
+    const val LANGUAGE_CODE_ZH: String = "中"
+
     /** PDF page geometry used by [SamplePdfBuilder] (16:9, points). */
     const val PAGE_WIDTH_PT: Int = 960
     const val PAGE_HEIGHT_PT: Int = 540

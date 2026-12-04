@@ -94,6 +94,18 @@ class SlideActivity : SpatialLaunchActivity(), SlidePdfPicker {
     }
 
     /**
+     * API 32 (Android 12L) has no OnBackInvokedDispatcher; route the legacy
+     * back key through the same priority chain as the API 33+ callback. On
+     * API 33+ the registered OnBackInvokedCallback owns system back and this
+     * override is not invoked.
+     */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val handled = SlideAppSingleton.container?.controller?.handleBack() ?: false
+        if (!handled) super.onBackPressed()
+    }
+
+    /**
      * Classify [intent] with the pure [IntentIngress] and forward a PDF source
      * to the unique controller. When no controller is attached yet (WP1 shell
      * / tests) the call is a safe no-op; WP6 attaches the production

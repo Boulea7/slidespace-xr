@@ -99,6 +99,65 @@ interface SlideCopy {
     val importFailed: String
     /** Banner when a library hash no longer resolves (controller key deck_not_found). */
     val deckNotFound: String
+
+    // ---- WP8: W2 Presenter / Notes / Timer / Thumbnails / Settings / Legal ----
+    /** Presenter title template; placeholder {name} is the deck source name. */
+    val presenterTitle: String
+    /** Presenter window close action. */
+    val presenterClose: String
+    /** Notes editor placeholder. */
+    val notesPlaceholder: String
+    /** Notes save-in-progress label. */
+    val notesSaving: String
+    /** Notes saved stamp template; placeholder {time} is HH:mm. */
+    val notesSaved: String
+    /** Notes editor accessibility label. */
+    val notesEditorA11y: String
+    /** Timer target label template; placeholder {target} seconds per page. */
+    val timerTarget: String
+    /** Overtime label template; placeholder {s} whole overtime seconds. */
+    val timerOvertime: String
+    val timerPause: String
+    val timerResume: String
+    val timerReset: String
+    /** Timer card accessibility label. */
+    val timerA11y: String
+    /** Next-page preview label. */
+    val nextPageThumb: String
+    /** Thumbnail loading skeleton label. */
+    val thumbLoading: String
+    /** Thumbnail failed placeholder label. */
+    val thumbFailed: String
+    /** Thumbnail strip accessibility label. */
+    val thumbStripA11y: String
+    val settingsTitle: String
+    val settingsLanguage: String
+    val settingsDisplay: String
+    val settingsLaserColor: String
+    val laserColorCyan: String
+    val laserColorRed: String
+    val laserColorAmber: String
+    val settingsSpotRadius: String
+    val settingsTimerTarget: String
+    val settingsTextScale: String
+    val textScaleStandard: String
+    val textScaleLarge: String
+    val textScaleXlarge: String
+    val settingsHighContrast: String
+    val settingsReduceMotion: String
+    val settingsHaptics: String
+    val settingsClearData: String
+    /** Clear-all confirmation body. */
+    val clearDataConfirm: String
+    val about: String
+    /** Version label template; placeholder {version}. */
+    val aboutVersion: String
+    val aboutLicense: String
+    val aboutPrivacy: String
+    val aboutThirdParty: String
+    val aboutRepo: String
+    val legalBack: String
+    val settingsLanguageHint: String
 }
 
 /** Simplified Chinese copy (default locale). */
@@ -162,6 +221,51 @@ object ZhCopy : SlideCopy {
         "备注数据损坏，已从备份恢复"
     override val importFailed: String = "导入失败，请检查文件后重试"
     override val deckNotFound: String = "未找到这个课件，可能已被清除"
+
+    // WP8 W2 Presenter / Settings / Legal table (zh-CN).
+    override val presenterTitle: String = "演讲者窗 · {name}"
+    override val presenterClose: String = "关闭演讲者窗"
+    override val notesPlaceholder: String = "在这里写演讲备注，自动保存在本机…"
+    override val notesSaving: String = "正在保存…"
+    override val notesSaved: String = "已保存 · {time}"
+    override val notesEditorA11y: String = "演讲备注编辑器"
+    override val timerTarget: String = "目标 {target}s/页"
+    override val timerOvertime: String = "已超时 {s} 秒"
+    override val timerPause: String = "暂停计时"
+    override val timerResume: String = "继续计时"
+    override val timerReset: String = "重置本页计时"
+    override val timerA11y: String = "本页演讲计时"
+    override val nextPageThumb: String = "下一页预览"
+    override val thumbLoading: String = "缩略图加载中…"
+    override val thumbFailed: String = "缩略图不可用"
+    override val thumbStripA11y: String = "幻灯片缩略图条，方向键移动，Enter 跳转"
+    override val settingsTitle: String = "设置"
+    override val settingsLanguage: String = "语言"
+    override val settingsDisplay: String = "显示偏好"
+    override val settingsLaserColor: String = "激光颜色"
+    override val laserColorCyan: String = "品牌青"
+    override val laserColorRed: String = "暖红"
+    override val laserColorAmber: String = "琥珀"
+    override val settingsSpotRadius: String = "聚光灯大小"
+    override val settingsTimerTarget: String = "每页计时目标（秒）"
+    override val settingsTextScale: String = "字号"
+    override val textScaleStandard: String = "标准"
+    override val textScaleLarge: String = "大"
+    override val textScaleXlarge: String = "特大"
+    override val settingsHighContrast: String = "实底高对比"
+    override val settingsReduceMotion: String = "减少动效"
+    override val settingsHaptics: String = "轻触觉反馈"
+    override val settingsClearData: String = "清除全部数据"
+    override val clearDataConfirm: String =
+        "清除全部数据：所有课件副本、备注与统计将不可恢复，且不会删除设备原文件"
+    override val about: String = "关于"
+    override val aboutVersion: String = "版本 {version}"
+    override val aboutLicense: String = "开源许可（MIT）"
+    override val aboutPrivacy: String = "隐私政策"
+    override val aboutThirdParty: String = "第三方许可"
+    override val aboutRepo: String = "源代码仓库（GitHub Issues 反馈）"
+    override val legalBack: String = "返回"
+    override val settingsLanguageHint: String = "切换即时生效，不重启应用"
 }
 
 /** English copy (parity with [ZhCopy] key set). */
@@ -225,6 +329,51 @@ object EnCopy : SlideCopy {
         "Notes data was corrupt; restored from backup"
     override val importFailed: String = "Import failed; check the file and try again"
     override val deckNotFound: String = "This deck was not found; it may have been removed"
+
+    // WP8 Presenter / Settings / Legal table (English parity; placeholder sets match).
+    override val presenterTitle: String = "Presenter · {name}"
+    override val presenterClose: String = "Close presenter window"
+    override val notesPlaceholder: String = "Write speaker notes here — saved automatically on this device…"
+    override val notesSaving: String = "Saving…"
+    override val notesSaved: String = "Saved · {time}"
+    override val notesEditorA11y: String = "Speaker notes editor"
+    override val timerTarget: String = "Target {target}s/page"
+    override val timerOvertime: String = "Overtime by {s}s"
+    override val timerPause: String = "Pause timer"
+    override val timerResume: String = "Resume timer"
+    override val timerReset: String = "Reset page timer"
+    override val timerA11y: String = "Per-page timer"
+    override val nextPageThumb: String = "Next page preview"
+    override val thumbLoading: String = "Loading thumbnail…"
+    override val thumbFailed: String = "Thumbnail unavailable"
+    override val thumbStripA11y: String = "Slide thumbnails; arrow keys move, Enter jumps"
+    override val settingsTitle: String = "Settings"
+    override val settingsLanguage: String = "Language"
+    override val settingsDisplay: String = "Display"
+    override val settingsLaserColor: String = "Laser color"
+    override val laserColorCyan: String = "Brand teal"
+    override val laserColorRed: String = "Warm red"
+    override val laserColorAmber: String = "Amber"
+    override val settingsSpotRadius: String = "Spotlight radius"
+    override val settingsTimerTarget: String = "Timer target per page (s)"
+    override val settingsTextScale: String = "Text size"
+    override val textScaleStandard: String = "Standard"
+    override val textScaleLarge: String = "Large"
+    override val textScaleXlarge: String = "Extra large"
+    override val settingsHighContrast: String = "Opaque high contrast"
+    override val settingsReduceMotion: String = "Reduce motion"
+    override val settingsHaptics: String = "Haptic feedback"
+    override val settingsClearData: String = "Clear all data"
+    override val clearDataConfirm: String =
+        "Clear all data: all deck copies, notes and stats will be permanently deleted; original files are untouched"
+    override val about: String = "About"
+    override val aboutVersion: String = "Version {version}"
+    override val aboutLicense: String = "Open-source license (MIT)"
+    override val aboutPrivacy: String = "Privacy policy"
+    override val aboutThirdParty: String = "Third-party notices"
+    override val aboutRepo: String = "Source repository (feedback via GitHub Issues)"
+    override val legalBack: String = "Back"
+    override val settingsLanguageHint: String = "Applies instantly without restarting"
 }
 
 /**
